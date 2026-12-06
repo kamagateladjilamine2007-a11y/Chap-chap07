@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHAP CHAP</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{min-height:100vh;background-color:#07090f;color:#f8fafc;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.6;overflow-x:hidden;position:relative;-webkit-font-smoothing:antialiased}
+.glow-1{position:fixed;width:380px;height:380px;background:radial-gradient(circle,rgba(249,115,22,.45) 0%,rgba(249,115,22,0) 70%);top:12%;left:16%;filter:blur(48px);animation:float 8s ease-in-out infinite alternate;pointer-events:none;z-index:0}
+.glow-2{position:fixed;width:420px;height:420px;background:radial-gradient(circle,rgba(56,189,248,.32) 0%,rgba(56,189,248,0) 70%);bottom:12%;right:16%;filter:blur(52px);animation:float 10s ease-in-out infinite alternate-reverse;pointer-events:none;z-index:0}
+@keyframes float{0%{transform:translate(0,0) scale(1)}100%{transform:translate(35px,-25px) scale(1.08)}}
+.vitrine-glass{position:relative;z-index:2;width:100%;max-width:720px;min-height:200px;margin:0 auto 24px;padding:26px 20px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center;background:rgba(255,255,255,.04);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:32px;border:1px solid rgba(255,255,255,.14);box-shadow:0 25px 50px -12px rgba(0,0,0,.65),inset 0 1px 1px rgba(255,255,255,.25)}
+.brand-container{display:flex;align-items:center;gap:14px;user-select:none}
+.logo-badge{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,rgba(249,115,22,.25),rgba(255,255,255,.05));border:1px solid rgba(251,146,60,.4);display:flex;justify-content:center;align-items:center;box-shadow:0 8px 20px rgba(249,115,22,.2);flex:none}
+.logo-badge svg{width:22px;height:22px;fill:#fb923c}
+.brand-title{font-size:clamp(1.5rem,3vw,2.2rem);font-weight:700;letter-spacing:.22em;text-transform:uppercase;background:linear-gradient(135deg,#fff 40%,#fdba74 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.vitrine-sub{color:#cbd5e1;font-size:.94rem;max-width:540px}
+.container{position:relative;z-index:2;max-width:920px;margin:0 auto;padding:24px 18px 80px}
+h1{font-size:clamp(1.55rem,3.5vw,2.1rem);font-weight:700;margin-bottom:8px;color:#fff}
+h2{font-size:1.15rem;font-weight:600;margin-bottom:8px;color:#fff}
+p{color:#cbd5e1;font-size:.94rem}
+.card{background:rgba(255,255,255,.04);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 16px 36px rgba(0,0,0,.35)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+.stat-box{background:rgba(7,9,15,.72);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px}
+.stat-num{font-size:1.5rem;font-weight:700;color:#fb923c;margin-top:4px}
+.progress-track{width:100%;height:10px;border-radius:999px;background:rgba(7,9,15,.78);border:1px solid rgba(255,255,255,.12);overflow:hidden;margin-top:10px}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#f97316,#fb923c);transition:width .25s ease}
+.input-group{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+label{font-size:.85rem;color:#e2e8f0;font-weight:500}
+input[type="text"],input[type="tel"],input[type="password"],input[type="url"],textarea,select{width:100%;background:rgba(7,9,15,.72);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:11px 13px;color:#fff;font-family:inherit;font-size:.94rem;outline:none}
+input:focus,textarea:focus,select:focus{border-color:#fb923c;box-shadow:0 0 0 3px rgba(249,115,22,.2)}
+textarea{resize:vertical}
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;font-weight:600;font-size:.9rem;padding:11px 18px;border:none;border-radius:12px;cursor:pointer;text-decoration:none}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,.06);color:#f8fafc;border:1px solid rgba(255,255,255,.16);font-weight:500;font-size:.85rem;padding:9px 14px;border-radius:10px;cursor:pointer;text-decoration:none}
+.btn-secondary:hover{background:rgba(255,255,255,.12)}
+.sub-pill{padding:6px 11px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid rgba(255,255,255,.16);background:rgba(7,9,15,.65);color:#cbd5e1;cursor:pointer}
+.sub-pill.on{background:rgba(249,115,22,.22);border-color:#fb923c;color:#fff}
+.code-box{background:rgba(7,9,15,.78);border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;margin-top:12px}
+.pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.1);font-size:.84rem;flex-wrap:wrap}
+.code-box pre{padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem;color:#e2e8f0;white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto}
+.proposal-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(249,115,22,.1);border:1px solid rgba(251,146,60,.35);font-size:.88rem;color:#ffedd5}
+.warn-box{background:rgba(251,191,36,.09);border:1px solid rgba(252,211,77,.35);border-radius:12px;padding:12px 14px;font-size:.88rem;color:#fef3c7}
+.danger-box{background:rgba(244,63,94,.12);border:1px solid rgba(251,113,133,.45);border-radius:12px;padding:14px;font-size:.9rem;color:#ffe4e6}
+.patent-result{margin-top:10px;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(7,9,15,.65);font-size:.88rem}
+.patent-result.ok{border-color:rgba(110,231,183,.45)}
+.patent-result.warn{border-color:rgba(253,164,175,.5)}
+.user-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:rgba(7,9,15,.65);border:1px solid rgba(255,255,255,.1);margin-top:10px}
+.pill-on{padding:3px 9px;border-radius:999px;font-size:.75rem;font-weight:700;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(110,231,183,.4)}
+.pill-off{padding:3px 9px;border-radius:999px;font-size:.75rem;font-weight:700;background:rgba(244,63,94,.18);color:#fda4af;border:1px solid rgba(253,164,175,.45)}
+.video-wrap{margin-top:12px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#020408}
+.video-wrap iframe,.video-wrap video{display:block;width:100%;height:260px;border:0}
+.pay-white-page{position:relative;z-index:5;background:#fff;color:#0f172a;min-height:100vh;padding:28px 18px 60px}
+.pay-white-inner{max-width:640px;margin:0 auto}
+.pay-white-card{background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;padding:22px;margin-top:16px;box-shadow:0 8px 24px rgba(15,23,42,.06)}
+.pay-white-card h1,.pay-white-card h2,.pay-white-card h3{color:#0f172a}
+.pay-white-card p{color:#334155;font-size:.92rem}
+.pay-white-num{display:inline-block;font-family:ui-monospace,monospace;font-size:1rem;font-weight:700;color:#0f172a;background:#f1f5f9;border:1px solid #cbd5e1;padding:6px 12px;border-radius:8px;margin:8px 0}
+.pay-white-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#ea580c;color:#fff;font-weight:600;font-size:.9rem;padding:11px 16px;border:none;border-radius:10px;cursor:pointer;text-decoration:none}
+.pay-white-btn:hover{background:#c2410c}
+.pay-white-btn-sec{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;font-weight:600;font-size:.86rem;padding:9px 14px;border-radius:8px;cursor:pointer;text-decoration:none}
+.pay-white-btn-sec:hover{background:#f1f5f9}
+.wave-acc-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;font-weight:600;font-size:.92rem;cursor:pointer;text-align:left}
+.wave-acc-panel{border:1px solid #e2e8f0;border-top:none;border-radius:0 0 10px 10px;padding:14px;background:#fff}
+.wave-help{margin-top:12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:11px 13px;font-size:.84rem;color:#334155}
+.hidden{display:none!important}
+.w100{width:100%}
+.mt{margin-top:14px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top{position:sticky;top:0;z-index:30;background:rgba(7,9,15,.82);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.1)}
+.top .in{max-width:920px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grow{flex:1}
+.lnk{background:none;border:0;color:#cbd5e1;font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline}
+.badge{display:inline-block;padding:3px 10px;font-size:.72rem;font-weight:700;text-transform:uppercase;border-radius:999px;background:rgba(249,115,22,.18);border:1px solid rgba(251,146,60,.4);color:#fed7aa}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px}
+.plan{display:flex;flex-direction:column;margin:0}
+.price{font-size:1.7rem;font-weight:700;margin:8px 0 4px;color:#fff}
+.feat{list-style:none;flex:1;margin:10px 0 16px}
+.feat li{display:flex;gap:8px;color:#cbd5e1;font-size:.88rem;margin:6px 0}
+.feat li::before{content:"✓";color:#fb923c;font-weight:700}
+.acc-card{padding:0;overflow:hidden;margin-bottom:10px}
+.acc-h{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;color:#fff}
+.acc-t{flex:1;font-weight:600;font-size:1rem}
+.acc-in{padding:0 18px 18px}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer;font-size:.92rem;color:#e2e8f0}
+.tabs{display:flex;gap:4px;background:rgba(7,9,15,.72);padding:4px;border-radius:12px;margin-bottom:16px;border:1px solid rgba(255,255,255,.12)}
+.tabs button{flex:1;padding:9px;border:0;border-radius:9px;background:none;color:#cbd5e1;font:inherit;font-weight:600;font-size:.9rem;cursor:pointer}
+.tabs button.on{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff}
+.err{color:#fda4af;font-size:.85rem;margin:-6px 0 12px}
+.note{font-size:.82rem;color:#94a3b8;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:#ea580c;color:#fff;font-weight:600;font-size:.9rem;padding:12px 20px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:60;transition:opacity .25s,transform .25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+details.acc>summary{cursor:pointer;font-weight:600;font-size:1.05rem;color:#fff;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"+";color:#fb923c;font-size:1.4rem;line-height:1}
+details.acc[open]>summary::after{content:"−"}
+.acc-body{margin-top:12px}
+@media(max-width:520px){.container{padding:16px 12px 72px}.card{padding:16px}.row .btn-primary,.row .btn-secondary{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<div class="glow-1"></div>
+<div class="glow-2"></div>
+<div id="vWelcome" class="hidden"><div class="container" style="max-width:740px">
+<section class="vitrine-glass" aria-label="Vitrine CHAP CHAP"><div class="brand-container"><div class="logo-badge"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><h1 class="brand-title">CHAP CHAP</h1></div>
+<p class="vitrine-sub">Offres Basique, Intermédiaire, Premium et Sur mesure : lance ton site ou ton application avec des sous-prompts ciblés, une auto-vérification et des propositions de l'agent IA à chaque étape.</p></section>
+<div class="card" id="authBox"></div></div></div>
+
+<div id="vAdmin" class="hidden">
+<header class="top"><div class="in"><span style="font-weight:700;letter-spacing:.14em;font-size:.92rem">CHAP CHAP · LOGIQUE ADMIN</span><span class="grow"></span><button type="button" id="adminExitBtn" class="btn-secondary">Fermer</button></div></header>
+<main class="container">
+<section id="adminLockBox" class="card"><h2>Vérification Administrateur</h2>
+<p style="margin-bottom:12px">Connecte-toi avec le numéro et le mot de passe administrateur.</p>
+<form id="adminAuthForm" novalidate>
+<div class="input-group"><label for="adminEmailInput">Numéro administrateur</label><input id="adminEmailInput" type="tel" autocomplete="tel" placeholder="0700847070"></div>
+<div class="input-group"><label for="adminPassInput">Mot de passe administrateur</label><input id="adminPassInput" type="password" autocomplete="current-password"></div>
+<p id="adminAuthErr" class="err hidden"></p><button type="submit" class="btn-primary">Ouvrir la vue admin</button></form></section>
+<div id="adminPanelBox" class="hidden">
+<section class="card" aria-labelledby="hAdminStats"><div class="row" style="justify-content:space-between"><h2 id="hAdminStats" style="margin:0">Comptes &amp; Accès payés</h2><button type="button" id="copyAdminStatsBtn" class="btn-secondary">Copier le résumé stats</button></div>
+<p style="margin-top:6px">Suivi des inscriptions et des accès validés / payés.</p><div id="adminStatsGrid" class="stats-grid"></div></section>
+<section class="card" aria-labelledby="hAdminVideo"><h2 id="hAdminVideo">Vidéo explicative — Offre Premium</h2>
+<p style="margin-bottom:12px">Ajoute un lien vidéo (YouTube, Vimeo ou .mp4) ou sélectionne un fichier vidéo local pour l'afficher dans l'espace Premium.</p>
+<div class="input-group"><label for="adminVideoTitle">Titre de la vidéo explicative</label><input id="adminVideoTitle" type="text" maxlength="100" placeholder="Ex. : Guide complet Offre Premium & brevet"></div>
+<div class="input-group"><label for="adminVideoUrl">Lien vidéo (YouTube, Vimeo ou .mp4)</label><input id="adminVideoUrl" type="url" placeholder="https://..."></div>
+<div class="input-group"><label for="adminVideoFile">Ou charger un fichier vidéo depuis l'appareil</label><input id="adminVideoFile" type="file" accept="video/*"></div>
+<div class="row"><button type="button" id="savePremiumVideoBtn" class="btn-primary">Enregistrer la vidéo Premium</button><button type="button" id="clearPremiumVideoBtn" class="btn-secondary">Supprimer la vidéo</button></div>
+<div id="adminVideoPreview"></div></section>
+<section class="card" aria-labelledby="hAdminAccess"><h2 id="hAdminAccess">Activer / Désactiver un accès</h2>
+<p style="margin-bottom:12px">Active ou désactive l'accès d'un numéro et attribue ou modifie son offre.</p>
+<form id="adminAssignForm" novalidate>
+<div class="input-group"><label for="adminTargetPhone">Numéro de téléphone de l'utilisateur</label><input id="adminTargetPhone" type="tel" placeholder="Ex. : 0700000000"></div>
+<div class="input-group"><label for="adminTargetPlan">Offre attribuée</label><select id="adminTargetPlan"><option value="basique">Basique (1 000 FCFA)</option><option value="intermediaire">Intermédiaire (2 000 FCFA)</option><option value="premium">Premium (5 000 FCFA)</option><option value="sur_mesure">Sur mesure (30 000 FCFA)</option></select></div>
+<div class="input-group"><label for="adminTargetActive">État de l'accès</label><select id="adminTargetActive"><option value="true">Activé</option><option value="false">Désactivé</option></select></div>
+<button type="submit" class="btn-primary">Enregistrer l'accès</button></form>
+<div id="adminUsersList" style="margin-top:16px"></div></section></div></main></div>
+
+<div id="vPlans" class="hidden"><div class="container">
+<section class="vitrine-glass" style="min-height:140px;padding:20px" aria-label="Vitrine offres"><div class="brand-container"><div class="logo-badge"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><h1 class="brand-title">CHAP CHAP</h1></div>
+<p class="vitrine-sub">Choisis ton offre pour ouvrir la page de paiement et valider ton accès.</p></section>
+<div class="plans" id="planList"></div>
+<p class="note">Offre Premium : jusqu'à 3 autres personnes maximum pour un même brevet (exclusivité du nom). Offre Sur mesure : création prise en charge + brevet unique + exclusivité renforcée.</p>
+<button id="plansBack" class="btn-secondary mt hidden">Retour</button></div></div>
+
+<div id="vPayWhite" class="pay-white-page hidden"><div class="pay-white-inner">
+<div class="row" style="justify-content:space-between"><button type="button" id="payBackPlansBtn" class="pay-white-btn-sec">← Changer d'offre</button><span id="payWhitePassBadge" style="font-weight:700;font-size:.9rem;color:#0f172a"></span></div>
+<div class="pay-white-card"><h1 id="payWhiteTitle">Valider mon accès</h1>
+<p id="payWhiteDesc">Effectue ton paiement pour l'offre sélectionnée, puis clique sur « Valider mon accès ».</p>
+<div style="margin-top:16px"><button type="button" id="waveAccToggle" class="wave-acc-btn" aria-expanded="false" aria-controls="waveAccPanel"><span>Wave Business (ouvrir l'accordéon)</span><span id="waveAccSign">+</span></button>
+<div id="waveAccPanel" class="wave-acc-panel hidden"><p style="margin-bottom:10px">Ouverture directe Wave pour l'offre choisie :</p>
+<div class="row"><a id="waveDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="pay-white-btn">Ouvrir Wave directement</a></div>
+<div class="wave-help"><b>Si le Play Store s'ouvre au lieu de Wave :</b><p style="margin-top:4px;font-size:.83rem;color:#334155">Vérifie que l'application Wave est activée et que les liens compatibles sont autorisés dans les paramètres d'Android, ou ouvre le lien dans Chrome.</p>
+<div class="row" style="margin-top:8px"><a id="waveFallbackOpenLink" href="#" target="_blank" rel="noopener noreferrer" class="pay-white-btn-sec" style="padding:7px 11px;font-size:.8rem">Réessayer l'ouverture</a></div></div></div></div>
+<div style="margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0"><h3>Orange Money</h3><div class="pay-white-num">0700847070</div><div><button type="button" id="copyOmWhiteBtn" class="pay-white-btn-sec">Copier le numéro Orange Money</button></div></div>
+<div style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0"><h3>Moov Money</h3><div class="pay-white-num">0160637654</div><div><button type="button" id="copyMoovWhiteBtn" class="pay-white-btn-sec">Copier le numéro Moov Money</button></div></div>
+<p style="margin-top:16px;font-size:.82rem;color:#64748b">Passerelles FedaPay, CinetPay, PayDunya : plus complexes, réservées aux structures plus grandes disposant d'un Registre de Commerce (RC).</p>
+<div class="row" style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0"><button type="button" id="confirmPayAccessBtn" class="pay-white-btn">J'ai payé : envoyer ma preuve sur WhatsApp</button></div>
+<p style="margin-top:12px;font-size:.84rem;color:#64748b">L'accès reste fermé tant que l'administrateur n'a pas vérifié le paiement et activé ton compte.</p></div></div></div>
+
+<div id="vPending" class="hidden"><div class="container" style="max-width:640px">
+<section class="vitrine-glass" style="min-height:120px;padding:18px"><div class="brand-container"><div class="logo-badge"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><h1 class="brand-title">CHAP CHAP</h1></div></section>
+<div class="card"><h2>Accès en attente d'activation</h2><p id="pendingText" style="margin-bottom:12px"></p>
+<div class="warn-box">Tant que le paiement, la preuve WhatsApp et l'activation par l'administrateur ne sont pas faits, l'accès aux offres reste fermé.</div>
+<div class="row mt"><a id="pendingWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary">Renvoyer la preuve sur WhatsApp</a><button type="button" id="pendingPlansBtn" class="btn-secondary">Changer d'offre</button><button type="button" id="pendingLogoutBtn" class="btn-secondary">Quitter</button></div></div></div></div>
+
+<div id="vApp" class="hidden">
+<header class="top"><div class="in"><div class="brand-container" style="gap:10px"><div class="logo-badge" style="width:32px;height:32px;border-radius:9px"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><span style="font-weight:700;letter-spacing:.16em;font-size:.95rem">CHAP CHAP</span></div>
+<span id="planBadge" class="badge"></span><span class="grow"></span><button id="btnPlans" class="lnk">Offres</button><button id="btnLogout" class="lnk">Quitter</button></div></header>
+<main class="container">
+<section class="vitrine-glass" style="min-height:130px;padding:18px" aria-label="Vitrine espace projet"><div class="brand-container"><div class="logo-badge"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><h1 class="brand-title">CHAP CHAP</h1></div><p id="appSubtitle" class="vitrine-sub"></p></section>
+<section id="accessDisabledBox" class="card hidden"><div class="danger-box"><b>Accès désactivé</b><p style="margin-top:6px;color:#ffe4e6">Ton accès est actuellement désactivé. Tu peux envoyer une preuve (capture d'écran/reçu lisible) sur WhatsApp pour activation ou vérification.</p>
+<div class="row mt"><a id="waDisabledProofBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary">envoyer une preuve sur whatsapp (capture d'écran/reçu lisible)</a><button type="button" id="disabledToPlansBtn" class="btn-secondary">Voir les offres</button></div></div></section>
+<div id="activeAppContent">
+<section id="premiumVideoBox" class="card hidden" aria-labelledby="hPremiumVideo"><h2 id="hPremiumVideo">Vidéo explicative — Offre Premium</h2><p id="premiumVideoCaption" style="margin-top:4px"></p><div id="premiumVideoPlayer" class="video-wrap"></div></section>
+<details class="card acc" id="advisorBox"><summary>Agent IA — Propositions à chaque moment</summary><div class="acc-body"><button type="button" id="refreshProposalsBtn" class="btn-secondary">Nouvelles propositions</button><p id="advisorContextLine" style="margin-top:6px"></p><div id="proposalsList" class="proposal-box"></div></div></details>
+<details class="card acc hidden" id="aiAdviceBox" open><summary>Conseil : quelles IA utiliser ?</summary><div class="acc-body"><div id="aiAdviceBody"></div></div></details>
+<section id="dfyBox" class="card hidden" aria-labelledby="hDfy"><h2 id="hDfy">Offre Sur mesure (30 000 FCFA) — Création prise en charge &amp; Brevet unique</h2>
+<div class="warn-box" style="margin-bottom:14px"><b>Sans te fatiguer :</b> pas besoin d'apprendre ni de coder. Entre ton idée et de petites précisions : <b>le lien de votre app ou site vous sera donné dès que le site est créé, cela prendra quelques jours</b>. Brevet unique pour le nom du site, exclusivité renforcée et site pro rémunérateur ou utile.</div>
+<form id="dfyForm" novalidate>
+<div class="input-group"><label for="dfyName">Nom du site/app (les idées présentées sont juste des exemples)</label><input id="dfyName" type="text" maxlength="60" placeholder="Ex. : Boutique Express (exemple)"></div>
+<div id="dfyPatentChecker" class="patent-result hidden"></div>
+<div class="input-group" style="margin-top:12px"><label for="dfyGoal">Objectif principal attendu</label><input id="dfyGoal" type="text" maxlength="160" placeholder="Ex. : Recevoir des commandes ou présenter mes services"></div>
+<div class="input-group"><label for="dfyIdea">Ton idée</label><textarea id="dfyIdea" rows="3" maxlength="1200" placeholder="Décris ton site ou ton app…"></textarea></div>
+<div class="input-group"><label for="dfyPrecisions">Petites précisions</label><textarea id="dfyPrecisions" rows="2" maxlength="1000" placeholder="Ex. : couleurs, paiements, fonctionnalités…"></textarea></div>
+<button type="submit" class="btn-primary">Envoyer sur WhatsApp (Offre Sur mesure · 30000)</button></form></section>
+<div id="classicJourneyWrap">
+<section class="card" aria-labelledby="hProgress"><div class="row" style="justify-content:space-between"><h2 id="hProgress" style="margin:0">Progression du parcours</h2><span id="progressCounter" class="badge">0 / 0</span></div><div class="progress-track" aria-hidden="true"><div id="progressBarFill" class="progress-fill"></div></div></section>
+<details class="card acc" open><summary>Ton idée &amp; testeur de brevet</summary><div class="acc-body">
+<p style="margin-bottom:10px">Les idées présentées sont <b>juste des exemples</b>. Vérifie que le nom n'enfreint pas un brevet afin de protéger l'exclusivité du nom du site (jusqu'à 3 autres personnes maximum pour un même brevet sur l'offre Premium).</p>
+<div class="row" style="margin-bottom:12px;gap:8px"><button type="button" class="sub-pill" data-sample="vitrine">Exemple Vitrine</button><button type="button" class="sub-pill" data-sample="webapp">Exemple Web App</button><button type="button" class="sub-pill" data-sample="pwa">Exemple PWA</button></div>
+<form id="ideaForm" novalidate>
+<div class="input-group"><label for="fName">Nom du site / projet</label><input id="fName" type="text" maxlength="60" autocomplete="off" placeholder="Ex. : Miam Express (exemple)"></div>
+<div id="patentCheckerBox" class="patent-result hidden"></div>
+<div class="input-group" style="margin-top:12px"><label for="fDesc">Ton idée en détail</label><textarea id="fDesc" rows="3" maxlength="1200" placeholder="Ex. : App de commande avec paiement mobile (exemple)"></textarea></div>
+<div class="input-group"><label for="fType">Type</label><select id="fType"><option value="vitrine">Site vitrine</option><option value="webapp">Web App + base de données</option><option value="pwa">PWA Mobile</option><option value="boutique">Boutique / Catalogue</option><option value="reservation">Réservation / Rendez-vous</option><option value="blog">Blog / Actualités / Annonces</option></select></div>
+<div class="row"><button type="submit" class="btn-primary">Actualiser mes prompts créatifs</button><button type="button" id="shufflePromptSeedBtn" class="btn-secondary">Variante créative</button><button type="button" id="resetBtn" class="btn-secondary">Effacer</button></div></form></div></details>
+<details class="card acc" open><summary>Étapes &amp; sous-prompts ciblés</summary><div class="acc-body"><div id="steps"></div></div></details>
+<details class="card acc"><summary>Auto-vérification qualité avant mise en ligne</summary><div class="acc-body"><p style="margin-bottom:8px">Vérifie ces points essentiels pour éviter les bugs et les oublis avant de publier :</p><div id="qualityChecklist"></div></div></details>
+<details class="card acc"><summary>SOS Debug — j'ai un message d'erreur</summary><div class="acc-body"><p style="margin-bottom:10px">Colle ici le message d'erreur (ou décris le problème) : la solution s'affiche juste en dessous.</p>
+<div class="input-group"><label for="sosErr">Message d'erreur / problème</label><textarea id="sosErr" rows="3" placeholder="Ex. : le bouton ne fait rien, ou « Firebase: Error (auth/...) »"></textarea></div><button type="button" id="sosBtn" class="btn-primary">Chercher la solution</button><div id="sosResult" style="margin-top:12px"></div></div></details>
+<details class="card acc hidden" id="liveSandboxBox" style="margin-top:20px"><summary>Tester ici (Offre Premium)</summary><div class="acc-body">
+<p>Rappel : <b>TrebEdit</b> fonctionne seulement lorsque l'on est sur <code>localStorage</code> ; une fois passé sur Firebase, ça ne marche plus.</p>
+<div class="input-group" style="margin-top:10px"><label for="liveCodeInput">Code HTML</label><textarea id="liveCodeInput" rows="5"></textarea></div>
+<div class="row"><button type="button" id="liveRunBtn" class="btn-primary">Aperçu</button><button type="button" id="liveSampleBtn" class="btn-secondary">Charger un exemple HTML</button><button type="button" id="liveClearBtn" class="btn-secondary">Vider</button></div>
+<iframe id="livePreviewFrame" title="Aperçu" sandbox="allow-scripts allow-forms allow-modals" style="display:block;width:100%;height:300px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:#fff;margin-top:12px"></iframe></div></details></div>
+<details class="card acc"><summary>Glossaire (mots simples)</summary><div class="acc-body"><div id="glossaryList"></div></div></details>
+<div id="coachBox" class="card"></div></div>
+<p class="note" style="text-align:center">Stockage : <code>Firebase + localStorage</code> (cache local). TrebEdit : limité pour les données en ligne une fois sur Firebase.</p></main></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const CFG={_waCode:[50,50,55,48,48,56,52,55,48,55,48],getWaUrl(msg){const num=this._waCode.map(c=>String.fromCharCode(c)).join('');return 'https://wa.me/'+num+(msg?'?text='+encodeURIComponent(msg):'')},waveBaseUrl:'https://pay.wave.com/m/M_ci_-8Cr3nv3L6E9/c/ci/',orangeMoney:'0700847070',moovMoney:'0160637654'};
+
+/* ===== ADMIN ===== */
+const ADMIN_PHONE='0700847070';
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyD4RPRfYFHTivUs852chplgGv-zipdKX1Q",
+  authDomain:"chap-chap-07.firebaseapp.com",
+  projectId:"chap-chap-07",
+  storageBucket:"chap-chap-07.firebasestorage.app",
+  messagingSenderId:"123158897971",
+  appId:"1:123158897971:web:16d57c75dac7ff8cfa0a46",
+  measurementId:"G-KGPMDSP7SF"
+};
+const FirebaseAuthBridge={
+  ready:false,
+  db:null,
+  init(){
+    if(this.ready)return true;
+    if(!window.firebase||!FIREBASE_CONFIG.apiKey)return false;
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    if(firebase.firestore)this.db=firebase.firestore();
+    this.ready=true;
+    return true;
+  },
+  async isAdminUser(){return adminUnlocked===true},
+  async signIn(phone,code){
+    const p=String(phone||'').replace(/[\s.\-()]/g,'');
+    const c=String(code||'').trim();
+    throw new Error('Numero ou mot de passe administrateur incorrect.');
+  },
+  async signOut(){
+    adminUnlocked=false;
+    if(this.ready&&window.firebase){
+      try{await firebase.auth().signOut()}catch(e){}
+    }
+  }
+};
+FirebaseAuthBridge.init();
+
+const PLANS=[
+{id:'basique',rank:1,price:1000,name:'Basique',tag:'Claude · Sous-prompts créatifs & Agent IA',feats:['Claude uniquement','Sous-prompts ciblés non statiques',"Propositions de l'agent IA"]},
+{id:'intermediaire',rank:2,price:2000,name:'Intermédiaire',tag:'Grok & Claude · Multi-IA & Firebase',feats:['Grok & Claude','Stratégie mode gratuit','Méthodes Firebase & Paiements']},
+{id:'premium',rank:3,price:5000,name:'Premium',tag:'Gemini, Grok & Claude · Brevet & Vidéo',feats:['Gemini, Grok & Claude','Vidéo explicative & test direct','Brevet nom (max 3 autres) & exclusivité']},
+{id:'sur_mesure',rank:4,price:30000,name:'Sur mesure',tag:'Création prise en charge · Brevet unique',feats:['Création prise en charge sans se fatiguer','Brevet unique & exclusivité renforcée','Lien donné dès création (quelques jours)']}];
+
+const TYPE_LABELS={vitrine:'Site vitrine (présenter ton activité)',webapp:'Web App + base de données (comptes, données)',pwa:'PWA Mobile (app installable sur le téléphone)',boutique:'Boutique / Catalogue (produits + commande WhatsApp)',reservation:'Réservation / Rendez-vous',blog:'Blog / Actualités / Annonces'};
+const SAMPLE_IDEAS={
+vitrine:{name:'Atelier Lumière (exemple)',type:'vitrine',desc:'Page de présentation claire pour un studio photo et création visuelle avec offres détaillées et bouton de contact direct.'},
+webapp:{name:'Suivi Courses & Devis (exemple)',type:'webapp',desc:'Application web légère pour enregistrer des demandes de clients, suivre leur statut et organiser les tâches au quotidien.'},
+pwa:{name:'Flash Menu Mobile (exemple)',type:'pwa',desc:'Application PWA mobile rapide pour consulter un catalogue du jour, préparer une commande et accéder facilement aux moyens de paiement.'}};
+const DEFAULT_SUB={s1:'tre',s2:'choose',s3:'ui',s4:'pwa',s5:'setup',s6:'gh',s7:'deploy'};
+
+const fcfa=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' FCFA';
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const DB={accounts:()=>LS.get('chapchap:accounts')||{},setAccounts:a=>LS.set('chapchap:accounts',a),session:()=>LS.get('chapchap:session'),setSession:p=>p?LS.set('chapchap:session',p):LS.del('chapchap:session'),data:p=>LS.get('chapchap:data:'+p),saveData:(p,d)=>LS.set('chapchap:data:'+p,d),patents:()=>LS.get('chapchap:patents')||{},setPatents:pt=>LS.set('chapchap:patents',pt),premiumVideo:()=>LS.get('chapchap:premiumVideo')||{title:'',url:'',dataUrl:''},setPremiumVideo:v=>LS.set('chapchap:premiumVideo',v)};
+
+const Auth={
+  norm:v=>v.replace(/[\s.\-()]/g,''),
+  okPhone:v=>/^\+?\d{6,15}$/.test(v),
+  okCode:c=>/^\d{6}$/.test(c),
+  async hash(p,c,salt){
+    const s=salt+':'+p+':'+c;
+    if(window.crypto&&crypto.subtle){
+      const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+      return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+    }
+    let h=5381;for(const ch of s)h=((h<<5)+h+ch.charCodeAt(0))>>>0;return 'x'+h;
+  },
+  salt(){const a=new Uint8Array(8);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')},
+  async register(p,c){
+    if(p===ADMIN_PHONE)return{ok:false,msg:'Ce numero est reserve a l administration.'};
+    const acc=DB.accounts();
+    if(acc[p])return{ok:false,msg:'Numero deja inscrit. Va dans Connexion.'};
+    const salt=this.salt();
+    acc[p]={salt,hash:await this.hash(p,c,salt),fails:0,until:0,plan:null,paid:false,active:true,proofSent:false,requestedPlan:null,codeLen:6};
+    DB.setAccounts(acc);
+    return{ok:true};
+  },
+  async login(p,c){
+    const acc=DB.accounts(),a=acc[p];
+    if(!a)return{ok:false,msg:'Compte introuvable. Va dans Inscription.'};
+    if(Date.now()<a.until)return{ok:false,msg:'Reessaie dans '+Math.ceil((a.until-Date.now())/60000)+' min.'};
+    if(await this.hash(p,c,a.salt)===a.hash){
+      a.fails=0;a.until=0;
+      if(typeof a.active!=='boolean')a.active=true;
+      if(typeof a.paid!=='boolean')a.paid=false;
+      if(a.paid&&!a.plan)a.paid=false;
+      a.codeLen=6;
+      DB.setAccounts(acc);
+      return{ok:true};
+    }
+    a.fails++;
+    if(a.fails>=5){a.fails=0;a.until=Date.now()+300000}
+    DB.setAccounts(acc);
+    return{ok:false,msg:'Numero ou code incorrect. (Codes a 6 chiffres : recree le compte si besoin.)'};
+  }
+};
+
+const fresh=()=>({user:null,plan:null,paid:false,active:true,proofSent:false,requestedPlan:null,promptSeed:Math.floor(1000+Math.random()*9000),proposalTick:0,activeSubPrompt:Object.assign({},DEFAULT_SUB),idea:{name:'',desc:'',type:'webapp',goal:'',precisions:''},checks:{},openStep:'s1'});
+let state=fresh(),showPlans=false,showAdmin=false,adminUnlocked=false,pendingPlan=null,waveAccOpen=false,tab='signup',uploadedVideoDataUrl='';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const cid=(s,i)=>s+'-'+i;
+const curPlan=()=>PLANS.find(p=>p.id===state.plan)||null;
+const rank=()=>(curPlan()||{rank:0}).rank;
+let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2100)}
+async function copyText(text,msg){try{await navigator.clipboard.writeText(text)}catch(e){const a=document.createElement('textarea');a.value=text;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){return}a.remove()}toast(msg||'Copié !')}
+let sT;function flushSave(){clearTimeout(sT);if(state.user){DB.saveData(state.user,{plan:state.plan,paid:state.paid,active:state.active,proofSent:state.proofSent,requestedPlan:state.requestedPlan,promptSeed:state.promptSeed,proposalTick:state.proposalTick,activeSubPrompt:state.activeSubPrompt,idea:state.idea,checks:state.checks,openStep:state.openStep});const acc=DB.accounts();if(acc[state.user]){acc[state.user].plan=state.plan;acc[state.user].paid=state.paid;acc[state.user].active=state.active;acc[state.user].proofSent=state.proofSent;acc[state.user].requestedPlan=state.requestedPlan;DB.setAccounts(acc)}}}
+const persist=(imm=false)=>{if(imm){flushSave();return}clearTimeout(sT);sT=setTimeout(flushSave,120)};
+
+function toEmbedUrl(raw){const u=String(raw||'').trim();if(!u)return '';const y=u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);if(y)return 'https://www.youtube.com/embed/'+y[1];const v=u.match(/vimeo\.com\/(\d+)/);if(v)return 'https://player.vimeo.com/video/'+v[1];return u}
+function renderVideoPlayerHtml(vid){const src=(vid.dataUrl||'').trim()||(vid.url||'').trim();if(!src)return '<p class="note">Aucune vidéo enregistrée pour le moment.</p>';
+if(src.startsWith('data:video/')||/\.(mp4|webm|ogg)(\?.*)?$/i.test(src))return `<video controls playsinline preload="metadata" src="${esc(src)}"></video>`;
+return `<iframe src="${esc(toEmbedUrl(src))}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="Vidéo explicative Premium"></iframe>`}
+function renderAdminVideoPreview(){const vid=DB.premiumVideo();$('#adminVideoTitle').value=vid.title||'';$('#adminVideoUrl').value=vid.url||'';$('#adminVideoPreview').innerHTML=`<div class="video-wrap">${renderVideoPlayerHtml(vid)}</div>`}
+
+const CREATIVE_ANGLES=['identité visuelle audacieuse, cartes claires et parcours rapide','ambiance éditoriale moderne, micro-animations fluides et hiérarchie nette','mise en page minimaliste à fort impact, boutons visibles et lecture mobile confortable','approche dynamique orientée action rapide, badges clairs et navigation intuitive'];
+const promptCodeTag=()=>`Studio#${Number(state.promptSeed||1000)}`;
+const creativeAngleFor=i=>CREATIVE_ANGLES[Math.abs(Number(state.promptSeed||1)+i*3)%CREATIVE_ANGLES.length];
+function planFocusHint(){if(state.plan==='intermediaire')return "Optimise les ressources en mode gratuit et structure une architecture propre pour évoluer vers Firebase.";if(state.plan==='premium')return "Soigne particulièrement l'ergonomie mobile, la clarté du parcours et la cohérence de marque.";return 'Garde un code clair, lisible et facile à tester étape par étape.'}
+function typeFocusHint(){const t=state.idea.type;if(t==='vitrine'||t==='blog')return "Mets en avant la promesse, les preuves de crédibilité et un appel à l'action direct.";if(t==='pwa')return "Conçois une navigation mobile fluide, pensée pour l'installation sur écran d'accueil et l'usage rapide.";if(t==='boutique')return "Présente clairement les produits, les prix et un bouton de commande (WhatsApp ou paiement mobile).";if(t==='reservation')return "Propose un formulaire de réservation simple (date, heure, nom) avec confirmation claire.";return 'Structure des écrans clairs, des formulaires fiables et une gestion propre des états/données.'}
+const nm=()=>state.idea.name.trim()||`[Projet ${promptCodeTag()}]`;
+const ty=()=>TYPE_LABELS[state.idea.type]||state.idea.type;
+
+const STEPS = [
+  {id:'s1',title:'1. Prépare tes outils de base (à télécharger)',intro:'Avant de créer, installe les outils de départ. Ils sont gratuits.',learn:'Un site ou une app est un simple fichier nommé index.html. Il te faut un endroit pour l\'écrire/coller et le tester : c\'est le rôle de TrebEdit.',tools:[['TrebEdit','Éditeur HTML pour téléphone : tu y colles le code donné par l\'IA, tu l\'enregistres en index.html et tu vois le résultat tout de suite. Obligatoire.'],['Google Chrome','Navigateur pour tester ton site comme tes visiteurs le verront.'],['Compte Gmail','Nécessaire plus tard pour Firebase. Crée-le maintenant si tu n\'en as pas.']],checks:['J\'ai téléchargé et ouvert TrebEdit','J\'ai créé un fichier test.html dans TrebEdit et vu l\'aperçu','J\'ai un compte Gmail','J\'ai créé un dossier « mon-projet » pour ranger mes fichiers'],subPrompts:[{key:'tre',label:'Apprendre TrebEdit',build:()=>`Je suis débutant et j'utilise TrebEdit sur téléphone. Explique-moi pas à pas : créer un fichier index.html, y coller du code, l'enregistrer, lancer l'aperçu et corriger une erreur. Utilise des mots très simples.`},{key:'test',label:'Fichier test',build:()=>`Donne-moi un tout petit fichier test.html (titre + un bouton qui affiche un message) à coller dans TrebEdit, et dis-moi comment vérifier qu'il marche.`}]},
+  {id:'s2',title:'2. Choisis le type de ton projet',intro:'Il n\'y a pas que 3 types. Choisis celui qui correspond à ton idée (liste dans « Type » plus haut).',learn:'Vitrine = présenter. Web App = comptes et données enregistrées. PWA = app installable sur l\'écran d\'accueil. Boutique = produits et commandes. Réservation = rendez-vous. Blog = articles et annonces. Un projet peut mélanger deux types.',tools:[],checks:['J\'ai compris la différence entre les types','J\'ai choisi mon type et écrit mon idée','J\'ai testé que le nom n\'est pas déjà pris'],subPrompts:[{key:'choose',label:'Aide au choix',build:()=>`Mon idée : ${state.idea.desc.trim() || '[décris ton idée]'}. Choisis pour moi, parmi : site vitrine, web app, PWA, boutique/catalogue, réservation, blog. Explique ton choix en 3 phrases simples, sans mots techniques.`}]},
+  {id:'s3',title:'3. Crée l\'interface (ce que l\'on voit)',intro:'L\'IA écrit le code de ton site. Tu le colles dans TrebEdit et tu testes.',learn:'Interface = les pages, boutons et couleurs. Garde TrebEdit ouvert : tout se teste ici avec localStorage (mémoire du téléphone) avant Firebase.',tools:[],checks:['J\'ai généré l\'interface principale','Je l\'ai collée dans TrebEdit (index.html)','J\'ai testé les boutons sur mon téléphone'],subPrompts:[{key:'ui',label:'Interface complète',build:()=>`Projet (${promptCodeTag()}) : « ${nm()} » (${ty()}).\nDescription : ${state.idea.desc.trim() || 'Décris ton concept et le public cible.'}\nDirection créative : ${creativeAngleFor(2)}.\nConsigne : ${typeFocusHint()} ${planFocusHint()}\nDonne un seul fichier index.html complet (HTML/CSS/JS), prêt à coller dans TrebEdit, avec les données sauvegardées en localStorage.`},{key:'fix',label:'Corriger un bug',build:()=>`Débuggage (${promptCodeTag()}) pour « ${nm()} ». Voici mon problème et mon code : [colle ici]. Explique la cause simplement et donne uniquement le bloc corrigé.`}]},
+  {id:'s4',title:'4. Rends-le installable (PWA) & paiement simple',intro:'Étape utile surtout pour une PWA ; optionnelle pour les autres types.',learn:'PWA = site qui s\'installe comme une app. manifest.json = sa carte d\'identité (nom, icône, couleurs). sw.js (service worker) = petit fichier qui le fait charger vite, même avec peu de réseau. Les deux se placent à côté de index.html.',tools:[],checks:['J\'ai compris à quoi servent manifest.json et sw.js','J\'ai créé manifest.json et sw.js dans mon dossier','J\'ai ajouté le bloc paiement (Wave / Orange / Moov)'],subPrompts:[{key:'pwa',label:'manifest.json + sw.js',build:()=>`PWA (${promptCodeTag()}) pour « ${nm()} ». Explique en une phrase chacun à quoi servent manifest.json et sw.js, puis donne-les complets (nom, couleurs, icônes) et les 2 lignes à ajouter dans index.html.`},{key:'pay',label:'Paiement simple',build:()=>`Paiement simple (${promptCodeTag()}) pour « ${nm()} » : ajoute un bloc avec lien Wave Business et numéros Orange Money / Moov Money (bouton Copier). Garde FedaPay/CinetPay/PayDunya pour plus tard (Registre de Commerce).`}]},
+  {id:'s5',title:'5. Firebase (base de données en ligne)',intro:'Tu passes de localStorage à Firebase pour que les données soient partagées entre utilisateurs.',learn:'Firebase est un service gratuit de Google. Authentication = les comptes. Firestore = la base de données. Règles = qui peut lire/écrire quoi (très important pour la sécurité). Clés API (firebaseConfig) = les identifiants de ton projet à coller dans ton code. Admin = le compte autorisé à tout gérer. ⚠ Après Firebase, TrebEdit ne suffit plus pour tester les données en ligne.',tools:[['Console Firebase (console.firebase.google.com)','Connecte-toi avec ton Gmail, clique « Ajouter un projet » : c\'est ton tableau de bord Firebase.']],checks:['J\'ai créé mon projet Firebase','J\'ai ajouté une app Web et copié firebaseConfig (clés API)','J\'ai activé Authentication','J\'ai créé Firestore','J\'ai publié mes règles de sécurité','J\'ai défini mon compte admin'],subPrompts:[{key:'setup',label:'Clés API & connexion',build:()=>`Firebase (${promptCodeTag()}) pour « ${nm()} ». Guide-moi comme un débutant, clic par clic : créer le projet, ajouter l'app Web, trouver firebaseConfig (clés API) et le coller dans mon index.html, activer Authentication et Firestore.`},{key:'rules',label:'Règles',build:()=>`Donne des règles Firestore simples pour « ${nm()} » : chaque utilisateur lit/écrit ses données, seul l'admin gère tout. Explique chaque règle en une phrase et comment les publier dans la console.`},{key:'admin',label:'Compte admin',build:()=>`Explique comment définir un compte administrateur dans Firebase pour « ${nm()} » (champ role/admin ou UID) et comment le vérifier dans le code et dans les règles.`}]},
+  {id:'s6',title:'6. GitHub (ranger ton projet en ligne)',intro:'Avant de publier, tu mets tes fichiers sur GitHub.',learn:'GitHub est un coffre en ligne gratuit pour tes fichiers. Netlify ira les chercher ici pour publier ton site.',tools:[['GitHub (github.com)','Crée ton compte gratuit (ou télécharge l\'app GitHub), puis crée un dépôt « mon-projet ».']],checks:['J\'ai créé mon compte GitHub','J\'ai créé un dépôt (repository)','J\'ai envoyé index.html, manifest.json et sw.js dedans'],subPrompts:[{key:'gh',label:'Guide GitHub',build:()=>`Guide-moi pas à pas, depuis mon téléphone : créer un compte GitHub, un dépôt pour « ${nm()} » et y envoyer mes fichiers (index.html, manifest.json, sw.js).`}]},
+  {id:'s7',title:'7. Netlify (mise en ligne finale)',intro:'Dernière étape : obtenir le lien public de ton site.',learn:'Netlify publie ton dépôt GitHub et te donne un lien en .netlify.app à partager.',tools:[['Netlify (netlify.com)','Crée ton compte avec GitHub, clique « Add new site » puis choisis ton dépôt.']],checks:['J\'ai créé mon compte Netlify','J\'ai relié mon dépôt GitHub','J\'ai obtenu mon lien .netlify.app','J\'ai testé le lien sur téléphone'],subPrompts:[{key:'deploy',label:'Guide Netlify',build:()=>`Mise en ligne (${promptCodeTag()}) de « ${nm()} » : guide-moi pour connecter GitHub à Netlify, publier, ajouter le domaine Netlify dans Firebase (domaines autorisés) et tester sur mobile.`},{key:'launch',label:'Lancement',build:()=>`Propose un plan court de premiers tests avec de vrais utilisateurs et un message de présentation pour « ${nm()} ».`}]}
+];
+const TOOL_DEMOS={'TrebEdit':'','Google Chrome':'','Compte Gmail':'','Console Firebase (console.firebase.google.com)':'','GitHub (github.com)':'','Netlify (netlify.com)':''};
+const GLOSSARY=[['PWA','Un site qui s\'installe sur l\'écran d\'accueil comme une application.'],['manifest.json','La carte d\'identité de ta PWA : nom, icône, couleurs.'],['sw.js (service worker)','Petit fichier qui aide le site à charger vite, même avec peu de réseau.'],['localStorage','La mémoire de ton téléphone : les données restent sur cet appareil seulement.'],['Firebase','Service gratuit de Google : comptes et base de données en ligne.'],['Firestore','La base de données de Firebase, où sont rangées les informations.'],['Règles Firestore','Les interdictions et permissions : qui peut lire ou écrire quoi.'],['Clé API (firebaseConfig)','Les identifiants de ton projet Firebase, à coller dans ton code.'],['Admin','Le compte autorisé à tout gérer dans ton application.'],['GitHub / dépôt','Un coffre en ligne où sont rangés tes fichiers ; le dépôt est le dossier de ton projet.'],['Netlify','Le service qui publie ton site et te donne un lien à partager.'],['index.html','Le fichier principal de ton site.']];
+const helpOpen={};
+const EXPLAIN={
+s1:["Un site, c'est un simple fichier nommé index.html. Il te faut un endroit pour l'écrire et le tester : c'est TrebEdit.","1. Installe TrebEdit depuis le Play Store, puis ouvre-le.","2. Crée un nouveau fichier nommé test.html et colle un petit code (bouton « Fichier test » plus bas).","3. Appuie sur Aperçu : si tu vois ton texte, tout marche.","4. Crée un dossier « mon-projet » : tous tes fichiers iront dedans.","Gmail : il servira à te connecter à Firebase et GitHub plus tard."],
+s2:["Le type dit ce que ton site sert à faire.","Vitrine = présenter (photos, contact). Web App = comptes et données enregistrées. PWA = s'installe comme une application. Boutique = produits et commande. Réservation = rendez-vous. Blog = articles.","Fais simple : si tu veux juste te présenter, choisis Vitrine. Si des gens doivent se connecter, choisis Web App.","Écris ensuite ton idée en 2 ou 3 phrases et vérifie que le nom n'est pas déjà pris."],
+s3:["L'interface, c'est ce que l'on voit : pages, boutons, couleurs.","1. Copie le sous-prompt « Interface complète » avec le bouton Copier.","2. Colle-le dans ton IA (Claude, par exemple) : elle te donne un code.","3. Copie ce code, colle-le dans TrebEdit et enregistre-le sous le nom index.html.","4. Appuie sur Aperçu et teste les boutons.","Si quelque chose ne marche pas, utilise la section SOS Debug plus bas."],
+s4:["PWA = un site que l'on installe sur l'écran d'accueil comme une application.","manifest.json = sa carte d'identité (nom, icône, couleurs). sw.js = un petit fichier qui aide le site à charger vite.","1. Demande-les à l'IA avec le sous-prompt « manifest.json + sw.js ».","2. Crée deux fichiers du même nom dans ton dossier, à côté de index.html, et colle le code.","3. Ajoute les 2 lignes que l'IA te donne dans index.html.","Pas besoin si tu fais seulement un site vitrine."],
+s5:["Firebase est un service gratuit de Google : il garde les comptes et les données en ligne.","1. Va sur console.firebase.google.com avec ton Gmail et crée un projet.","2. Ajoute une app Web : tu reçois le firebaseConfig (tes clés API). Copie-le dans ton code.","3. Authentication : active la méthode de connexion. Firestore : crée la base de données.","4. Règles : elles décident qui peut lire ou écrire. Publie celles que l'IA te donne.","5. Admin : c'est le compte qui peut tout gérer. Crée-le dans Authentication.","Attention : après Firebase, TrebEdit ne suffit plus pour tester les données en ligne."],
+s6:["GitHub est un coffre en ligne gratuit où tu ranges tes fichiers.","1. Va sur github.com et crée un compte.","2. Crée un dépôt (repository) nommé mon-projet.","3. Envoie dedans index.html, manifest.json et sw.js (bouton Add file > Upload files).","Netlify ira ensuite chercher tes fichiers ici."],
+s7:["Netlify publie ton site et te donne un lien à partager.","1. Va sur netlify.com et connecte-toi avec ton compte GitHub.","2. Clique « Add new site », puis choisis ton dépôt mon-projet.","3. Attends la fin : tu reçois un lien en .netlify.app.","4. Ouvre ce lien sur ton téléphone et teste tout.","Si Firebase est utilisé, ajoute ce lien dans Authentication > Paramètres > Domaines autorisés."]
+};
+function stepExtras(s){
+ const learn=s.learn?`<div class="proposal-box" style="margin-bottom:10px"><b>À savoir :</b> ${esc(s.learn)}</div>`:'';
+ const tools=(s.tools||[]).map(t=>{const demo=TOOL_DEMOS[t[0]];return `<div class="warn-box" style="margin-bottom:8px"><b>📥 À faire : ${esc(t[0])}</b><p style="margin-top:4px;color:#fef3c7">${esc(t[1])}</p>${demo?`<a href="${esc(demo)}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="margin-top:8px">▶ Voir la démo</a>`:''}</div>`}).join('');
+ const hOn=!!helpOpen[s.id],ex=EXPLAIN[s.id]||[];
+ const panel=hOn?`<div class="proposal-box" style="margin:0 0 10px"><b>Explication simple</b>${ex.map((l,i)=>`<p style="color:#ffedd5;margin-top:${i?6:4}px">${esc(l)}</p>`).join('')}<button type="button" class="btn-secondary" style="margin-top:10px" data-help-copy="${s.id}">Toujours bloqué ? Copier une question pour mon IA</button></div>`:'';
+ return learn+tools+`<button type="button" class="btn-secondary" style="margin-bottom:10px" data-help="${s.id}">${hOn?'Masquer l\'explication':'Je n\'ai pas compris'}</button>`+panel
+}
+const stepDone=s=>s.checks.every((_,i)=>state.checks[cid(s.id,i)]);
+const stepLocked=s=>{const i=STEPS.indexOf(s);return i>0&&!stepDone(STEPS[i-1])};
+const QUALITY_CHECKS=['Le titre, les boutons et les textes sont lisibles sur petit écran sans débordement horizontal.','Le parcours principal (clic, formulaire, action ou paiement) fonctionne sans erreur bloquante.','Les règles Firestore / accès et informations sensibles sont vérifiés avant publication.','Le lien déployé a été testé en navigation normale sur mobile.'];
+
+function renderProgressBar(){const counter=$('#progressCounter'),bar=$('#progressBarFill');if(!counter||!bar)return;
+ const total=STEPS.reduce((a,s)=>a+s.checks.length,0)+QUALITY_CHECKS.length;let done=0;
+ STEPS.forEach(s=>s.checks.forEach((_,i)=>{if(state.checks[cid(s.id,i)])done++}));QUALITY_CHECKS.forEach((_,i)=>{if(state.checks['qc-'+i])done++});
+ const pct=total?Math.round(done/total*100):0;counter.textContent=`${done} / ${total} (${pct}%)`;bar.style.width=pct+'%'}
+
+function renderProposals(){const box=$('#proposalsList'),ctx=$('#advisorContextLine');if(!box)return;
+ const name=state.idea.name.trim()||'ton projet',typeLabel=TYPE_LABELS[state.idea.type]||'Projet',stepNum=state.openStep?Number(state.openStep.replace('s',''))||1:1,t=Number(state.proposalTick||0);
+ if(ctx)ctx.textContent=`Adapté à : ${typeLabel} · Étape ${stepNum} · Offre ${(curPlan()||PLANS[0]).name}.`;
+ const byType={
+ vitrine:[`Vitrine : Mets une promesse claire dès le premier écran de « ${name} » et un bouton visible vers ton action principale.`,'Vitrine : Ajoute des éléments rassurants (exemples concrets, bénéfices clairs, contact rapide) pour convaincre un visiteur en quelques secondes.'],
+ webapp:[`Web App : Prévois des messages d'état clairs (chargement, succès, erreur) sur « ${name} » pour que l'utilisateur sache toujours ce qu'il se passe.`,"Web App : Garde une structure simple des données dès le départ avant d'ajouter des options secondaires."],
+ pwa:[`PWA Mobile : Place les actions importantes dans la zone accessible au pouce sur « ${name} » et vérifie l'icône et le nom d'affichage.`,"PWA Mobile : Teste l'ouverture en plein écran et vérifie le comportement du cache hors ligne."],
+ boutique:[`Boutique : Mets des photos nettes et des prix visibles pour chaque produit de « ${name} » et un bouton de commande bien en vue.`],
+ reservation:[`Réservation : Demande le minimum (nom, date, heure) sur « ${name} » et confirme clairement la demande.`],
+ blog:[`Blog : Garde des titres courts et un classement simple des articles de « ${name} » pour que le visiteur trouve vite.`]
+ };
+ const stepTips=STEPS.map((s,i)=>`Étape ${i+1} : ${s.intro}`);
+ const pool=[...(byType[state.idea.type]||byType.webapp),stepTips[Math.max(0,Math.min(STEPS.length-1,stepNum-1))],`Rythme : Avance un bloc à la fois sur « ${name} » plutôt que tout modifier d'un coup.`];
+ box.innerHTML=[0,1,2].map(k=>`<div${k?' style="margin-top:6px"':''}>• ${esc(pool[(t+k)%pool.length])}</div>`).join('')}
+
+const RESERVED_NAMES=['miam express','stockpro commerce','monagenda pro','chap chap','chapchap'];
+const normKey=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function checkPatent(raw){const clean=String(raw||'').trim();if(!clean)return null;const key=normKey(clean),ex=DB.patents()[key];
+ if(ex&&ex.owner!==state.user)return{ok:false,title:'Nom déjà breveté / pris',msg:`« ${clean} » est déjà enregistré (${ex.holders||1}/${ex.uniquePatent?1:4}). Choisis un autre nom.`};
+ if(RESERVED_NAMES.includes(key))return{ok:false,title:'Exemple courant',msg:`« ${clean} » est un exemple. Vérifie qu'aucun brevet ne protège ce nom.`};
+ return{ok:true,title:'Aucun conflit détecté ici',msg:`Aucun brevet enregistré sur « ${clean} » dans l'index local.`}}
+function registerPatent(raw){const clean=String(raw||'').trim();if(!clean)return toast('Entre un nom');const c=checkPatent(clean);if(c&&!c.ok&&!c.msg.includes('exemple'))return toast('Nom déjà breveté');
+ const pt=DB.patents();pt[normKey(clean)]={owner:state.user||'invite',holders:1,uniquePatent:rank()>=4};DB.setPatents(pt);renderPatentBoxes();toast(rank()>=4?'Brevet unique enregistré':'Nom vérifié')}
+function renderPatentBoxes(){const list=[['#patentCheckerBox',state.idea.name,'patBtn1'],['#dfyPatentChecker',$('#dfyName')?$('#dfyName').value:state.idea.name,'patBtn2']];
+ for(const[sel,val,btnId]of list){const box=$(sel);if(!box)continue;const clean=(val||'').trim();if(!clean){box.classList.add('hidden');box.innerHTML='';continue}
+ const c=checkPatent(clean);box.classList.remove('hidden');box.className='patent-result '+(c.ok?'ok':'warn');
+ box.innerHTML=`<b>${esc(c.title)}</b><p style="margin-top:4px">${esc(c.msg)}</p><button type="button" id="${btnId}" class="btn-secondary mt" style="padding:6px 12px;font-size:.78rem">${rank()>=4?'Enregistrer brevet unique':'Vérifier / réserver'}</button>`;
+ const b=$('#'+btnId);if(b)b.onclick=()=>registerPatent(clean)}}
+
+function computeStats(){const acc=DB.accounts(),phones=Object.keys(acc);let paidCount=0,pending=0;const byPlan={basique:0,intermediaire:0,premium:0,sur_mesure:0};
+ for(const p of phones){const u=acc[p]||{};if(u.paid===true&&u.plan){paidCount++;if(u.plan in byPlan)byPlan[u.plan]++}if(u.proofSent&&!u.paid)pending++}return{totalAccounts:phones.length,paidCount,pending,byPlan}}
+function statsSummaryText(){const s=computeStats();return 'CHAP CHAP — Resume Admin\nComptes crees : '+s.totalAccounts+'\nAcces actives : '+s.paidCount+'\nEn attente d activation : '+s.pending+'\nBasique : '+s.byPlan.basique+' | Intermediaire : '+s.byPlan.intermediaire+' | Premium : '+s.byPlan.premium+' | Sur mesure : '+s.byPlan.sur_mesure}
+function renderAdminStats(){const s=computeStats();$('#adminStatsGrid').innerHTML=`<div class="stat-box"><div style="font-size:.82rem;color:#94a3b8">Comptes crees</div><div class="stat-num">${s.totalAccounts}</div></div><div class="stat-box"><div style="font-size:.82rem;color:#94a3b8">Acces actives</div><div class="stat-num">${s.paidCount}</div></div><div class="stat-box"><div style="font-size:.82rem;color:#94a3b8">En attente</div><div class="stat-num">${s.pending}</div></div><div class="stat-box"><div style="font-size:.82rem;color:#94a3b8">Par offre</div><div style="font-size:.86rem;color:#e2e8f0;margin-top:6px">Basique : <b>${s.byPlan.basique}</b> · Intermediaire : <b>${s.byPlan.intermediaire}</b><br>Premium : <b>${s.byPlan.premium}</b> · Sur mesure : <b>${s.byPlan.sur_mesure}</b></div></div>`}
+function renderAdminUsersList(){const acc=DB.accounts(),phones=Object.keys(acc),wrap=$('#adminUsersList');if(!phones.length){wrap.innerHTML='<p class="note">Aucun compte utilisateur enregistre pour le moment.</p>';return}
+ const list=[...phones].sort((a,b)=>(acc[b].proofSent&&!acc[b].paid?1:0)-(acc[a].proofSent&&!acc[a].paid?1:0));
+ wrap.innerHTML=list.map(p=>{const u=acc[p]||{},isOn=u.active!==false,isPaid=u.paid===true&&!!u.plan,pl=PLANS.find(x=>x.id===u.plan),req=PLANS.find(x=>x.id===u.requestedPlan);
+ return `<div class="user-row"><div><b>${esc(p)}</b> · Offre : <b>${esc(pl?pl.name:'Aucune')}</b> · Paiement : <b>${isPaid?'Paye':'Non paye'}</b>${u.proofSent&&!isPaid?` · <span class="badge">Preuve : ${esc(req?req.name:'?')}</span>`:''}</div><div class="row">${isPaid?`<span class="${isOn?'pill-on':'pill-off'}">${isOn?'Actif':'Desactive'}</span><button type="button" class="btn-secondary" style="padding:6px 11px;font-size:.78rem" data-toggle-user="${esc(p)}">${isOn?'Desactiver':'Activer'}</button>`:''}${u.proofSent&&!isPaid?`<button type="button" class="btn-primary" style="padding:6px 11px;font-size:.78rem" data-activate-user="${esc(p)}">Activer ${esc(req?req.name:'offre')}</button>`:''}</div></div>`}).join('')}
+function renderAdminView(){$('#adminLockBox').classList.toggle('hidden',adminUnlocked);$('#adminPanelBox').classList.toggle('hidden',!adminUnlocked);if(adminUnlocked){renderAdminStats();renderAdminVideoPreview();renderAdminUsersList()}}
+
+function route(){
+  const hasPlan=!!(state.user&&state.plan&&state.paid===true);
+  const adminOpen=!!showAdmin;
+  const payOpen=!!(state.user&&pendingPlan&&!adminOpen);
+  const pendingOpen=!!(state.user&&!hasPlan&&state.proofSent&&!showPlans&&!payOpen&&!adminOpen);
+  const inApp=hasPlan&&!showPlans&&!payOpen&&!adminOpen&&!pendingOpen;
+  $('#vWelcome').classList.toggle('hidden',!(!state.user&&!adminOpen));
+  $('#vAdmin').classList.toggle('hidden',!adminOpen);
+  $('#vPayWhite').classList.toggle('hidden',!payOpen);
+  const vPending=$('#vPending');if(vPending)vPending.classList.toggle('hidden',!pendingOpen);
+  $('#vPlans').classList.toggle('hidden',!(state.user&&!inApp&&!payOpen&&!pendingOpen&&!adminOpen));
+  $('#vApp').classList.toggle('hidden',!inApp);
+  if(adminOpen)renderAdminView();
+  else if(!state.user)renderAuth();
+  else if(payOpen)renderPayWhite();
+  else if(pendingOpen)renderPending();
+  else if(!inApp){
+    $('#planList').innerHTML=PLANS.map(p=>`<article class="card plan"><h2>${p.name}</h2><p style="font-size:.82rem">${esc(p.tag)}</p><div class="price">${fcfa(p.price)}</div><ul class="feat">${p.feats.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><button data-pick-plan="${p.id}" class="btn-primary w100">Choisir</button></article>`).join('');
+    $('#plansBack').classList.toggle('hidden',!hasPlan);
+  }else renderApp();
+  window.scrollTo(0,0);
+}
+function renderPending(){
+  const p=PLANS.find(x=>x.id===state.requestedPlan)||PLANS[0];
+  const t=$('#pendingText');if(t)t.textContent='Offre demandee : '+p.name+' ('+fcfa(p.price)+'). Ton acces s ouvrira des que l administrateur aura verifie ton paiement et ta preuve WhatsApp.';
+  const wa=$('#pendingWaBtn');if(wa)wa.href=CFG.getWaUrl('Bonjour, j ai choisi l offre '+p.name+' ('+p.price+' FCFA). Mon numero : '+(state.user||'')+'. Voici ma preuve (capture d ecran/recu lisible). Activez mon acces.');
+}
+const waveUrlFor=p=>`${CFG.waveBaseUrl}?amount=${encodeURIComponent(p.price)}`;
+function renderPayWhite(){const p=pendingPlan||PLANS[0];$('#payWhitePassBadge').textContent=`Offre ${p.name} — ${fcfa(p.price)}`;$('#payWhiteTitle').textContent=`Paiement — Offre ${p.name}`;$('#payWhiteDesc').textContent=`Montant a regler : ${fcfa(p.price)} (${p.tag}). Apres paiement, envoie ta preuve WhatsApp : l acces reste ferme jusqu a activation admin.`;
+ waveAccOpen=false;$('#waveAccToggle').setAttribute('aria-expanded','false');$('#waveAccSign').textContent='+';$('#waveAccPanel').classList.add('hidden');
+ const w=waveUrlFor(p);$('#waveDirectLink').href=w;$('#waveFallbackOpenLink').href=w}
+
+function renderAuth(){const su=tab==='signup';$('#authBox').innerHTML=`<div class="tabs"><button type="button" data-tab="signup" class="${su?'on':''}">Inscription</button><button type="button" data-tab="login" class="${su?'':'on'}">Connexion</button></div><form id="fAuth" novalidate><div class="input-group"><label for="aPhone">Numero de telephone</label><input id="aPhone" type="tel" autocomplete="tel" placeholder="Ton numero"></div><div class="input-group"><label for="aCode">${su?'Code secret (6 chiffres)':'Code secret'}</label><input id="aCode" type="password" inputmode="numeric" maxlength="6" placeholder="••••••"></div>${su?'<div class="input-group"><label for="aCode2">Confirme le code</label><input id="aCode2" type="password" inputmode="numeric" maxlength="6" placeholder="••••••"></div>':''}<p id="aErr" class="err hidden"></p><button class="btn-primary w100">${su?'Creer mon compte':'Me connecter'}</button></form>`}
+function loadUser(phone){
+  const d=DB.data(phone)||{},acc=DB.accounts()[phone]||{};
+  state=Object.assign(fresh(),d);
+  state.user=phone;
+  state.plan=(acc.paid===true?(acc.plan||d.plan):null)||null;
+  state.paid=acc.paid===true;
+  state.active=typeof acc.active==='boolean'?acc.active:(typeof d.active==='boolean'?d.active:true);
+  state.proofSent=!!(acc.proofSent||d.proofSent);
+  state.requestedPlan=acc.requestedPlan||d.requestedPlan||null;
+  if(!state.promptSeed)state.promptSeed=Math.floor(1000+Math.random()*9000);
+  if(!state.activeSubPrompt)state.activeSubPrompt=Object.assign({},DEFAULT_SUB);
+}
+$('#vWelcome').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;renderAuth()}});
+$('#vWelcome').addEventListener('submit',async e=>{e.preventDefault();const err=$('#aErr'),show=m=>{err.textContent=m;err.classList.remove('hidden')};const phone=Auth.norm($('#aPhone').value),code=$('#aCode').value.trim();
+ if(!Auth.okPhone(phone))return show('Numero invalide.');if(!Auth.okCode(code))return show('Code : exactement 6 chiffres.');
+ const r=tab==='signup'?(code!==$('#aCode2').value.trim()?{ok:false,msg:'Codes differents.'}:await Auth.register(phone,code)):await Auth.login(phone,code);if(!r.ok)return show(r.msg);
+ loadUser(phone);DB.setSession(phone);showPlans=false;showAdmin=false;pendingPlan=null;persist(true);route()});
+
+async function openAdminLogic(){showAdmin=true;if(await FirebaseAuthBridge.isAdminUser())adminUnlocked=true;route()}
+window.openAdminLogic=openAdminLogic;
+if(window.location.hash==='#admin')openAdminLogic();
+$('#adminExitBtn').onclick=()=>{adminUnlocked=false;FirebaseAuthBridge.signOut();showAdmin=false;if(window.location.hash==='#admin')history.replaceState(null,'',' ');route()};
+$('#adminAuthForm').addEventListener('submit',async e=>{e.preventDefault();const err=$('#adminAuthErr');
+ try{await FirebaseAuthBridge.signIn($('#adminEmailInput').value,$('#adminPassInput').value);err.classList.add('hidden');adminUnlocked=true;$('#adminPassInput').value='';renderAdminView();toast('Vue admin ouverte')}
+ catch(x){err.textContent='Connexion refusee : '+(x.message||'identifiants incorrects.');err.classList.remove('hidden')}});
+$('#copyAdminStatsBtn').onclick=()=>copyText(statsSummaryText(),'Résumé stats copié !');
+$('#adminVideoFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>25*1024*1024){toast('Fichier trop lourd (max 25 Mo en local) ou utilise un lien.');return}const r=new FileReader();r.onload=()=>{uploadedVideoDataUrl=String(r.result||'');toast('Vidéo chargée, clique sur Enregistrer')};r.readAsDataURL(f)});
+$('#savePremiumVideoBtn').onclick=()=>{const prev=DB.premiumVideo(),title=$('#adminVideoTitle').value.trim(),url=$('#adminVideoUrl').value.trim(),dataUrl=uploadedVideoDataUrl||(url?'':prev.dataUrl);DB.setPremiumVideo({title,url,dataUrl});uploadedVideoDataUrl='';renderAdminVideoPreview();toast('Vidéo Premium enregistrée')};
+$('#clearPremiumVideoBtn').onclick=()=>{uploadedVideoDataUrl='';DB.setPremiumVideo({title:'',url:'',dataUrl:''});renderAdminVideoPreview();toast('Vidéo Premium supprimée')};
+$('#adminAssignForm').addEventListener('submit',e=>{e.preventDefault();const ph=Auth.norm($('#adminTargetPhone').value);if(!Auth.okPhone(ph))return toast('Numero invalide');
+ const planId=$('#adminTargetPlan').value,isActive=$('#adminTargetActive').value==='true',acc=DB.accounts();
+ if(!acc[ph])acc[ph]={salt:'admin',hash:'admin-assigned',fails:0,until:0,plan:planId,paid:true,active:isActive,proofSent:false,requestedPlan:null};
+ else{acc[ph].plan=planId;acc[ph].paid=true;acc[ph].active=isActive;acc[ph].proofSent=false}
+ DB.setAccounts(acc);const ud=DB.data(ph)||{};ud.plan=planId;ud.paid=true;ud.active=isActive;ud.proofSent=false;DB.saveData(ph,ud);
+ if(state.user===ph){state.plan=planId;state.paid=true;state.active=isActive;state.proofSent=false}renderAdminStats();renderAdminUsersList();toast('Acces '+(isActive?'active':'desactive')+' pour '+ph)});
+$('#adminUsersList').addEventListener('click',e=>{
+  const act=e.target.closest('[data-activate-user]');
+  const btn=e.target.closest('[data-toggle-user]');
+  const acc=DB.accounts();
+  if(act){
+    const ph=act.dataset.activateUser;if(!acc[ph])return;
+    const planId=acc[ph].requestedPlan||acc[ph].plan;if(!planId)return toast('Aucune offre demandee');
+    acc[ph].plan=planId;acc[ph].paid=true;acc[ph].active=true;acc[ph].proofSent=false;DB.setAccounts(acc);
+    const ud=DB.data(ph)||{};ud.plan=planId;ud.paid=true;ud.active=true;ud.proofSent=false;DB.saveData(ph,ud);
+    if(state.user===ph){state.plan=planId;state.paid=true;state.active=true;state.proofSent=false}
+    renderAdminStats();renderAdminUsersList();toast('Offre activee pour '+ph);return;
+  }
+  if(!btn)return;const ph=btn.dataset.toggleUser;if(!acc[ph])return;const next=acc[ph].active===false;acc[ph].active=next;DB.setAccounts(acc);
+  const ud=DB.data(ph)||{};ud.active=next;DB.saveData(ph,ud);if(state.user===ph)state.active=next;renderAdminStats();renderAdminUsersList();toast(ph+' : '+(next?'acces active':'acces desactive'));
+});
+
+$('#vPlans').addEventListener('click',e=>{const b=e.target.closest('[data-pick-plan]');if(!b)return;pendingPlan=PLANS.find(x=>x.id===b.dataset.pickPlan)||PLANS[0];route()});
+$('#plansBack').onclick=()=>{showPlans=false;route()};
+$('#payBackPlansBtn').onclick=()=>{pendingPlan=null;showPlans=true;route()};
+$('#waveAccToggle').onclick=()=>{waveAccOpen=!waveAccOpen;$('#waveAccToggle').setAttribute('aria-expanded',String(waveAccOpen));$('#waveAccSign').textContent=waveAccOpen?'−':'+';$('#waveAccPanel').classList.toggle('hidden',!waveAccOpen)};
+$('#copyOmWhiteBtn').onclick=()=>copyText(CFG.orangeMoney,'Numéro Orange Money copié : '+CFG.orangeMoney);
+$('#copyMoovWhiteBtn').onclick=()=>copyText(CFG.moovMoney,'Numéro Moov Money copié : '+CFG.moovMoney);
+$('#confirmPayAccessBtn').onclick=()=>{
+  if(!pendingPlan||!state.user)return;
+  const p=pendingPlan;
+  state.requestedPlan=p.id;
+  state.proofSent=true;
+  state.paid=false;
+  state.plan=null;
+  const acc=DB.accounts();
+  if(acc[state.user]){acc[state.user].requestedPlan=p.id;acc[state.user].proofSent=true;acc[state.user].paid=false;acc[state.user].plan=null;DB.setAccounts(acc)}
+  persist(true);
+  window.open(CFG.getWaUrl('Bonjour, j ai choisi l offre '+p.name+' ('+p.price+' FCFA). Mon numero : '+state.user+'. Voici ma preuve (capture d ecran/recu lisible). Activez mon acces.'),'_blank','noopener,noreferrer');
+  pendingPlan=null;showPlans=false;
+  toast('Demande envoyee : l administrateur va activer ton acces');
+  route();
+};
+const pendingPlansBtn=$('#pendingPlansBtn');if(pendingPlansBtn)pendingPlansBtn.onclick=()=>{showPlans=true;route()};
+const pendingLogoutBtn=$('#pendingLogoutBtn');if(pendingLogoutBtn)pendingLogoutBtn.onclick=()=>{persist(true);DB.setSession(null);state=fresh();pendingPlan=null;showPlans=false;showAdmin=false;tab='login';route()};
+
+function dfyWaUrl(){const goal=(state.idea.goal||'').trim()||'—';return CFG.getWaUrl(`Requête chap chap\n- Offre : Sur mesure (30000)\n- Nom : ${state.idea.name.trim()||'—'}\n- Objectif : ${goal}\n- Idée : ${state.idea.desc.trim()||'—'}\n- Précisions : ${(state.idea.precisions||'').trim()||'—'}\nLe lien de mon app ou site me sera donné dès que le site est créé (cela prendra quelques jours).`)}
+function currentPromptTextForStep(s){const k=(state.activeSubPrompt&&state.activeSubPrompt[s.id])||s.subPrompts[0].key;return (s.subPrompts.find(x=>x.key===k)||s.subPrompts[0]).build()}
+function renderAiAdvice(){const box=$('#aiAdviceBox'),body=$('#aiAdviceBody');if(!box)return;const r=rank();box.classList.toggle('hidden',r<1||r>3);if(r<1||r>3)return;
+ const li=a=>`<p style="margin:6px 0">• ${a}</p>`;
+ const switchTips=li("<b>Pour tenir plus longtemps en mode gratuit :</b> quand une IA atteint sa limite, copie ton code (ou télécharge le fichier index.html) et envoie-le à une autre IA pour continuer.")+li("Ouvre une <b>nouvelle discussion</b> de temps en temps : les très longues conversations atteignent la limite plus vite.");
+ const t=r===1?li("<b>Claude</b> : utilise-le pour créer et corriger ton code.")+li("Quand la limite approche, ouvre une nouvelle discussion et colle ton fichier.")
+ :r===2?li("<b>Grok</b> et <b>Claude</b> : travaille avec ces deux IA pour créer et corriger ton code.")+switchTips
+ :li("<b>Gemini</b>, <b>Grok</b> et <b>Claude</b> : travaille avec ces trois IA pour créer et corriger ton code.")+switchTips+li("<b>Meta AI</b> ou <b>ChatGPT</b> : seulement pour discuter de ton idée et de ton projet. Ils ne servent pas à écrire le code.");
+ body.innerHTML=t}
+function renderGlossary(){const g=$('#glossaryList');if(g)g.innerHTML=GLOSSARY.map(([k,v])=>`<p style="margin:6px 0"><b style="color:#fb923c">${esc(k)}</b> : ${esc(v)}</p>`).join('')}
+
+function renderApp(){const pl=curPlan()||PLANS[0],r=rank(),isDfy=r>=4;$('#planBadge').textContent=pl.name;$('#appSubtitle').textContent=`Offre ${pl.name} — ${pl.tag}`;
+ const dis=state.active===false;$('#accessDisabledBox').classList.toggle('hidden',!dis);$('#activeAppContent').classList.toggle('hidden',dis);
+ if(dis){$('#waDisabledProofBtn').href=CFG.getWaUrl("Bonjour, mon accès sur CHAP CHAP est désactivé. Voici ma preuve (capture d'écran/reçu lisible) :");$('#disabledToPlansBtn').onclick=()=>{showPlans=true;route()};return}
+ const vb=$('#premiumVideoBox');if(pl.id==='premium'){const v=DB.premiumVideo();vb.classList.remove('hidden');$('#premiumVideoCaption').textContent=v.title||"Vidéo explicative réservée aux membres de l'offre Premium.";$('#premiumVideoPlayer').innerHTML=renderVideoPlayerHtml(v)}else vb.classList.add('hidden');
+ renderProposals();renderGlossary();renderAiAdvice();$('#dfyBox').classList.toggle('hidden',!isDfy);$('#classicJourneyWrap').classList.toggle('hidden',isDfy);
+ if(isDfy){$('#dfyName').value=state.idea.name;$('#dfyGoal').value=state.idea.goal||'';$('#dfyIdea').value=state.idea.desc;$('#dfyPrecisions').value=state.idea.precisions||'';renderPatentBoxes();
+  $('#coachBox').innerHTML=`<h2>Offre Sur mesure (30 000 FCFA)</h2><p style="margin:6px 0 14px">Le lien de votre app ou site vous sera donné dès que le site est créé, cela prendra quelques jours.</p><a href="${esc(dfyWaUrl())}" target="_blank" rel="noopener noreferrer" class="btn-primary">Envoyer sur WhatsApp (Sur mesure · 30000)</a>`;return}
+ renderProgressBar();$('#fName').value=state.idea.name;$('#fDesc').value=state.idea.desc;$('#fType').value=state.idea.type;renderPatentBoxes();
+ $('#steps').innerHTML=STEPS.map(s=>{const locked=stepLocked(s),open=state.openStep===s.id&&!locked,k=(state.activeSubPrompt&&state.activeSubPrompt[s.id])||s.subPrompts[0].key,sub=s.subPrompts.find(x=>x.key===k)||s.subPrompts[0],selKey=sub.key;
+  return `<article class="card acc-card"><h3 style="margin:0"><button type="button" class="acc-h" data-step-acc="${s.id}"><span class="acc-t">${locked?'🔒 ':(stepDone(s)?'✅ ':'')}${s.title}</span><span>${locked?'':(open?'−':'+')}</span></button></h3>${open?`<div class="acc-in"><p style="margin-bottom:8px">${esc(s.intro)}</p>${stepExtras(s)}${s.checks.map((c,i)=>{const id=cid(s.id,i);return `<label class="ck"><input type="checkbox" data-check="${id}" ${state.checks[id]?'checked':''}><span>${esc(c)}</span></label>`}).join('')}<div class="row mt" style="gap:6px">${s.subPrompts.map(sp=>`<button type="button" class="sub-pill ${sp.key===selKey?'on':''}" data-sub-prompt="${s.id}:${sp.key}">${esc(sp.label)}</button>`).join('')}</div><div class="code-box"><div class="pbar"><span>${esc(sub.label)} (${esc(promptCodeTag())})</span><button type="button" class="btn-primary" style="padding:6px 12px;font-size:.8rem" data-copy="${s.id}">Copier</button></div><pre>${esc(sub.build())}</pre></div></div>`:''}</article>`}).join('');
+ $('#qualityChecklist').innerHTML=QUALITY_CHECKS.map((q,i)=>{const id='qc-'+i;return `<label class="ck"><input type="checkbox" data-check="${id}" ${state.checks[id]?'checked':''}><span>${esc(q)}</span></label>`}).join('');
+ $('#liveSandboxBox').classList.toggle('hidden',r<3);
+ if(r>=3)$('#coachBox').innerHTML=`<h2>Besoin d'aide ?</h2><p style="margin:6px 0 14px">Tu es bloqué ? Un guide peut t'aider.</p><a href="${esc(CFG.getWaUrl("Bonjour, je suis bloqué sur CHAP CHAP (offre Premium). Pouvez-vous m'aider ?"))}" target="_blank" rel="noopener noreferrer" class="btn-primary">Bloqué ? Écris à un guide sur WhatsApp</a>`;
+ else{$('#coachBox').innerHTML=`<h2>Offres</h2><p style="margin:6px 0 14px">Test direct, vidéo explicative et brevet (max 3 autres) avec l'offre Premium ; création prise en charge avec brevet unique avec l'offre Sur mesure.</p><button type="button" id="coachUp" class="btn-secondary">Voir les offres</button>`;const u=$('#coachUp');if(u)u.onclick=()=>{showPlans=true;route()}}}
+
+['fName','fDesc','fType'].forEach(id=>$('#'+id).addEventListener('input',()=>{state.idea.name=$('#fName').value;state.idea.desc=$('#fDesc').value;state.idea.type=$('#fType').value;persist();renderApp()}));
+['dfyName','dfyGoal','dfyIdea','dfyPrecisions'].forEach(id=>$('#'+id).addEventListener('input',()=>{state.idea.name=$('#dfyName').value;state.idea.goal=$('#dfyGoal').value;state.idea.desc=$('#dfyIdea').value;state.idea.precisions=$('#dfyPrecisions').value;persist();renderPatentBoxes();renderProposals()}));
+const tick=()=>{state.proposalTick=Number(state.proposalTick||0)+1};
+$('#ideaForm').addEventListener('submit',e=>{e.preventDefault();tick();persist(true);renderApp();toast('Prompts et propositions mis à jour')});
+$('#shufflePromptSeedBtn').onclick=()=>{state.promptSeed=Math.floor(1000+Math.random()*9000);tick();persist(true);renderApp();toast('Nouvelle variante créative générée')};
+$('#refreshProposalsBtn').onclick=()=>{tick();persist(true);renderProposals();toast('Nouvelles propositions affichées')};
+$('#dfyForm').addEventListener('submit',e=>{e.preventDefault();state.idea.name=$('#dfyName').value;state.idea.goal=$('#dfyGoal').value;state.idea.desc=$('#dfyIdea').value;state.idea.precisions=$('#dfyPrecisions').value;persist(true);window.open(dfyWaUrl(),'_blank','noopener,noreferrer')});
+$('#liveSampleBtn').onclick=()=>{const h=`<!DOCTYPE html><html lang="fr"><body style="font-family:sans-serif;padding:24px;background:#f8fafc;color:#0f172a"><h2>Aperçu test CHAP CHAP</h2><p>Exemple de rendu direct dans le bac à sable Premium.</p><button onclick="alert('Bouton OK !')" style="padding:10px 16px;background:#ea580c;color:#fff;border:0;border-radius:8px;cursor:pointer">Tester un clic</button></body></html>`;$('#liveCodeInput').value=h;$('#livePreviewFrame').srcdoc=h;toast('Exemple HTML chargé')};
+$('#liveRunBtn').onclick=()=>{if(!$('#liveCodeInput').value.trim())return toast("Colle du code d'abord");$('#livePreviewFrame').srcdoc=$('#liveCodeInput').value};
+$('#liveClearBtn').onclick=()=>{$('#liveCodeInput').value='';$('#livePreviewFrame').srcdoc=''};
+const SOS_RULES=[
+[/je suis débutant|n'ai pas compris/i,"Ce texte est une question pour une IA","Tu as collé la question « Je n'ai pas compris ». Elle se colle dans Claude, Grok ou Gemini, pas ici. Pour comprendre une étape, clique plutôt sur « Je n'ai pas compris » dans l'étape : l'explication s'affiche directement. Ici, colle seulement un message d'erreur."],
+[/invalid-api-key|api key/i,"Clé API incorrecte","Dans Firebase : Paramètres du projet > Tes applications > copie de nouveau firebaseConfig et recolle-le sans rien enlever (guillemets et virgules inclus)."],
+[/operation-not-allowed/i,"Méthode de connexion non activée","Firebase > Authentication > Méthode de connexion : active « E-mail/Mot de passe », puis réessaie."],
+[/wrong-password|invalid-credential|user-not-found/i,"Identifiants incorrects","L'utilisateur n'existe pas ou le mot de passe est faux. Firebase > Authentication > Utilisateurs : vérifie l'e-mail ou ajoute le compte."],
+[/unauthorized-domain/i,"Domaine non autorisé","Firebase > Authentication > Paramètres > Domaines autorisés : ajoute ton lien .netlify.app."],
+[/permission-denied|insufficient permissions/i,"Règles Firestore trop strictes","Firebase > Firestore > Règles : autorise l'utilisateur connecté à lire et écrire ses données, puis clique Publier."],
+[/firebase is not defined/i,"Scripts Firebase non chargés","Les lignes <script src=\"https://www.gstatic.com/firebasejs/...\"> manquent ou la connexion internet est coupée. Vérifie qu'elles sont dans le <head> de index.html."],
+[/syntaxerror|unexpected token|unexpected end/i,"Code coupé ou mal copié","Une partie du code manque ou a un caractère en trop. Recopie le fichier en entier depuis l'IA (copie tout d'un coup)."],
+[/is not defined|is not a function|cannot read|null/i,"Un élément du code est introuvable","Un nom (bouton, fonction ou id) est écrit différemment ou manque. Envoie la ligne de l'erreur à l'IA et demande uniquement le bloc corrigé."],
+[/404|not found|introuvable/i,"Fichier introuvable","Vérifie que le fichier s'appelle exactement index.html (en minuscules), à la racine du dépôt GitHub."],
+[/blanche|blanc|vide|ne s'affiche/i,"Page blanche","Souvent un code coupé. Recopie le fichier en entier, enregistre en index.html et rouvre l'aperçu dans TrebEdit."],
+[/bouton|clic|ne marche|ne fait rien/i,"Bouton inactif","Vérifie que le code est complet et enregistré. Si ça persiste, envoie à l'IA le nom du bouton et demande le bloc corrigé."]
+];
+$('#sosBtn').onclick=()=>{const e=$('#sosErr').value.trim();if(!e)return toast("Colle d'abord ton erreur");
+ const r=SOS_RULES.find(x=>x[0].test(e))||[null,"Cause non reconnue","Vérifie que le fichier est complet et enregistré. Sinon, copie la question courte ci-dessous et pose-la à ton IA avec ton code."];
+ $('#sosResult').innerHTML=`<div class="proposal-box"><b>${esc(r[1])}</b><p style="color:#ffedd5;margin-top:4px">${esc(r[2])}</p><button type="button" id="sosCopyBtn" class="btn-secondary" style="margin-top:10px">Copier une question courte pour mon IA</button></div>`;
+ $('#sosCopyBtn').onclick=()=>copyText(`Mon projet « ${nm()} » a cette erreur : ${e.slice(0,300)}\nExplique simplement la cause et donne uniquement le bloc corrigé.`,'Question copiée : colle-la dans ton IA')};
+
+$('#vApp').addEventListener('click',e=>{
+ const sb=e.target.closest('[data-sample]');if(sb){const s=SAMPLE_IDEAS[sb.dataset.sample];if(s){state.idea.name=s.name;state.idea.type=s.type;state.idea.desc=s.desc;tick();persist(true);renderApp();toast('Exemple chargé (à personnaliser)')}return}
+ const acc=e.target.closest('[data-step-acc]');if(acc){const id=acc.dataset.stepAcc,st=STEPS.find(x=>x.id===id);if(st&&stepLocked(st)){toast("Termine d'abord l'étape précédente (coche toutes les cases).");return}state.openStep=state.openStep===id?'':id;persist(true);renderApp();return}
+ const sp=e.target.closest('[data-sub-prompt]');if(sp){const[sid,key]=sp.dataset.subPrompt.split(':');if(!state.activeSubPrompt)state.activeSubPrompt=Object.assign({},DEFAULT_SUB);state.activeSubPrompt[sid]=key;persist(true);renderApp();return}
+ const hp=e.target.closest('[data-help]');if(hp){const id=hp.dataset.help;helpOpen[id]=!helpOpen[id];renderApp();return}
+ const hc=e.target.closest('[data-help-copy]');if(hc){const st=STEPS.find(x=>x.id===hc.dataset.helpCopy);if(st)copyText(`Étape « ${st.title} » de mon projet « ${nm()} » : explique-la-moi très simplement, clic par clic.`,'Question copiée : colle-la dans ton IA');return}
+ const cp=e.target.closest('[data-copy]');if(cp){const st=STEPS.find(x=>x.id===cp.dataset.copy);if(st)copyText(currentPromptTextForStep(st),'Sous-prompt copié !')}});
+$('#vApp').addEventListener('change',e=>{const cb=e.target.closest('[data-check]');if(!cb)return;state.checks[cb.dataset.check]=cb.checked;tick();persist(true);renderApp()});
+$('#resetBtn').onclick=()=>{state.idea={name:'',desc:'',type:'webapp',goal:'',precisions:''};state.checks={};state.promptSeed=Math.floor(1000+Math.random()*9000);persist(true);renderApp();toast('Projet réinitialisé')};
+$('#btnPlans').onclick=()=>{showPlans=true;showAdmin=false;route()};
+$('#btnLogout').onclick=()=>{persist(true);DB.setSession(null);state=fresh();pendingPlan=null;showPlans=false;showAdmin=false;tab='login';route()};
+window.addEventListener('beforeunload',()=>flushSave());
+(function(){const p=DB.session();if(p&&DB.accounts()[p])loadUser(p);route()})();
+</script>
+
+<script>
+/* PATCH CHAP CHAP v3 intégré */
+(function(){
+'use strict';
+const WA_NUMBER='2250700847070'; // vérifie que ce numéro WhatsApp correspond bien au tien
+const CLOUD_NAME='icsihtrs',UPLOAD_PRESET='Insigned video upload';
+const B=(typeof FirebaseBridge!=='undefined')?FirebaseBridge:FirebaseAuthBridge;
+if(!window.firebase||!B.init()){console.warn('Firebase indisponible : patch ignore');return}
+if(!B.auth&&firebase.auth)B.auth=firebase.auth();
+if(!B.auth||!B.db){console.warn('Firebase Auth/Firestore indisponibles : patch ignore');return}
+const fbAuth=B.auth,db=B.db;
+CFG._waCode=WA_NUMBER.split('').map(c=>c.charCodeAt(0));
+
+const PLAN_IDS=['basique','intermediaire','premium','sur_mesure'];
+const SAFE=['promptSeed','proposalTick','activeSubPrompt','idea','checks','openStep'];
+const mail=p=>B.phoneToEmail(p),pass=c=>B.codeToPass(c);
+const phoneOf=u=>u&&u.email?u.email.split('@')[0]:null;
+const pick=(o,ks)=>{const r={};ks.forEach(k=>{if(o&&o[k]!==undefined)r[k]=o[k]});return r};
+const flagsOf=d=>({plan:(d&&d.paid===true&&d.plan)||null,paid:!!(d&&d.paid===true&&d.plan),active:!d||d.active!==false,proofSent:!!(d&&d.proofSent),requestedPlan:(d&&d.requestedPlan)||null});
+const isAdminNow=()=>adminUnlocked===true;
+const nk=s=>normKey(s).replace(/ +/g,'_');
+let inflight={},unsub=null,pend=null,pt=null,lastProof='',lastFetch=0,videoFile=null;
+
+if(!B.phoneToEmail){
+  B.phoneToEmail=p=>String(p||'').replace(/\D/g,'')+'@chapchap.app';
+  B.codeToPass=c=>`ChapChap#${String(c||'').trim()}!2026`;
+  B.signIn=async function(phone,code){
+    const p=String(phone||'').replace(/[\s.\-()]/g,''),c=String(code||'').trim();
+    if(p!==ADMIN_PHONE||!c)throw new Error('Numero ou mot de passe administrateur incorrect.');
+    try{
+      const cr=await fbAuth.signInWithEmailAndPassword(mail(ADMIN_PHONE),c);
+      if(!cr.user||cr.user.email!==mail(ADMIN_PHONE))throw new Error('x');
+      adminUnlocked=true;return true;
+    }catch(e){throw new Error('Numero ou mot de passe administrateur incorrect.')}
+  };
+  const pw=$('#adminPassInput');if(pw)pw.removeAttribute('inputmode');
+  const _sd=DB.saveData;DB.saveData=(p,d)=>{_sd(p,d);B.setProgressDoc(p,d)};
+  const syncAcc=ph=>{const a=DB.accounts()[ph];if(a)B.setUserDoc(ph,{plan:a.plan,paid:a.paid,active:a.active,proofSent:a.proofSent,requestedPlan:a.requestedPlan})};
+  $('#adminAssignForm').addEventListener('submit',()=>syncAcc(Auth.norm($('#adminTargetPhone').value)));
+  $('#adminUsersList').addEventListener('click',e=>{
+    const b=e.target.closest('[data-activate-user],[data-toggle-user]');
+    if(b)syncAcc(b.dataset.activateUser||b.dataset.toggleUser);
+  });
+  const _rav=window.renderAdminView;
+  window.renderAdminView=function(){_rav.apply(this,arguments);if(adminUnlocked)window.refreshAdminCloudData()};
+}
+
+function mergeAcc(p,d){const acc=DB.accounts();acc[p]=Object.assign({phone:p},flagsOf(d));DB.setAccounts(acc)}
+
+function pushNow(){
+  clearTimeout(pt);if(!pend)return Promise.resolve();
+  const x=pend;pend=null;
+  return db.collection('progress').doc(x.uid).set({data:pick(x.d,SAFE),updatedAt:Date.now()}).catch(()=>{});
+}
+B.setProgressDoc=async function(phone,obj){
+  const u=fbAuth.currentUser;
+  if(isAdminNow()||!u||phoneOf(u)!==phone)return false;
+  pend={uid:u.uid,d:obj};clearTimeout(pt);pt=setTimeout(pushNow,500);return true;
+};
+B.getProgressDoc=async function(phone){
+  const u=fbAuth.currentUser;if(!u||phoneOf(u)!==phone)return null;
+  try{const s=await db.collection('progress').doc(u.uid).get();return s.exists?(s.data().data||null):null}catch(e){return null}
+};
+
+async function docByPhone(phone){const q=await db.collection('users').where('phone','==',phone).get();return q.empty?null:q.docs[0].ref}
+B.getUserDoc=async function(phone){
+  try{
+    if(isAdminNow()){const r=await docByPhone(phone);if(!r)return null;const s=await r.get();return Object.assign({phone},flagsOf(s.data()))}
+    const u=fbAuth.currentUser;if(!u||phoneOf(u)!==phone)return null;
+    const s=await db.collection('users').doc(u.uid).get();
+    return s.exists?Object.assign({phone},flagsOf(s.data())):null;
+  }catch(e){return null}
+};
+B.setUserDoc=async function(phone,obj){
+  try{
+    if(isAdminNow()){
+      const r=await docByPhone(phone);
+      if(!r){
+        const acc=DB.accounts();
+        if(acc[phone]&&acc[phone].hash==='admin-assigned'){delete acc[phone];DB.setAccounts(acc)}
+        setTimeout(()=>toast('Ce numero doit d abord creer son compte'),200);
+        return false;
+      }
+      const o=pick(obj,['plan','paid','active','proofSent','requestedPlan']);
+      if(o.plan&&!PLAN_IDS.includes(o.plan))return false;
+      await r.update(o);return true;
+    }
+    const u=fbAuth.currentUser;if(!u||phoneOf(u)!==phone)return false;
+    const o={};
+    if(typeof obj.proofSent==='boolean')o.proofSent=obj.proofSent;
+    if(PLAN_IDS.includes(obj.requestedPlan))o.requestedPlan=obj.requestedPlan;
+    if(!Object.keys(o).length)return true;
+    o.requestedAt=Date.now();
+    await db.collection('users').doc(u.uid).update(o);return true;
+  }catch(e){return false}
+};
+B.getAllUsersDocs=async function(){
+  if(!isAdminNow())return null;
+  try{
+    const qs=await db.collection('users').get(),m={};
+    qs.forEach(d=>{const x=d.data();if(x.phone)m[x.phone]=Object.assign({phone:x.phone},flagsOf(x))});
+    DB.setAccounts(m);return m;
+  }catch(e){toast('Lecture refusee (regles Firestore ?)');return null}
+};
+
+B.pullAllPatents=async function(){
+  try{
+    const u=fbAuth.currentUser;if(!u)return null;
+    const qs=await db.collection('names').get(),m={};
+    qs.forEach(d=>{const x=d.data(),h=x.holders||[];
+      m[d.id]={name:x.name,holders:h.length,uniquePatent:x.exclusive===true,mine:h.includes(u.uid),owner:h.includes(u.uid)?(state.user||'moi'):'autre'}});
+    DB.setPatents(m);return m;
+  }catch(e){return null}
+};
+B.setPatentDoc=async function(){return false};
+window.checkPatent=function(raw){
+  const clean=String(raw||'').trim();if(!clean)return null;
+  const key=nk(clean),ex=DB.patents()[key];
+  if(ex&&ex.mine)return{ok:true,title:'Nom reserve pour toi',msg:`« ${clean} » t appartient (${ex.holders}/${ex.uniquePatent?1:3}).`};
+  if(ex){
+    if(ex.uniquePatent||ex.holders>=3)return{ok:false,title:'Nom deja reserve',msg:`« ${clean} » est deja reserve (${ex.holders}/${ex.uniquePatent?1:3}). Choisis un autre nom.`};
+    if(rank()===3)return{ok:true,title:'Place disponible',msg:`« ${clean} » a ${ex.holders}/3 titulaire(s) : tu peux le rejoindre (Premium).`};
+    return{ok:false,title:'Nom deja pris',msg:`« ${clean} » est deja pris. Choisis un autre nom.`};
+  }
+  if(RESERVED_NAMES.includes(key.replace(/_/g,' ')))return{ok:false,title:'Exemple courant',msg:`« ${clean} » est un exemple. Choisis ton propre nom.`};
+  return{ok:true,title:'Aucun conflit detecte',msg:`Aucune reservation sur « ${clean} ».`};
+};
+window.registerPatent=async function(raw){
+  const clean=String(raw||'').trim(),u=fbAuth.currentUser,id=nk(clean).slice(0,60);
+  if(!clean||!id)return toast('Entre un nom');
+  if(!u)return toast('Connexion requise');
+  if(rank()<3)return toast('Reservation du nom : Premium et Sur mesure');
+  const ex0=DB.patents()[id];
+  if(ex0&&ex0.mine)return toast('Ce nom est deja reserve pour toi');
+  const c=checkPatent(clean);if(!c.ok)return toast(c.title);
+  const ref=db.collection('names').doc(id),excl=rank()>=4;
+  try{
+    await db.runTransaction(async t=>{
+      const s=await t.get(ref);
+      if(!s.exists)return t.set(ref,{name:clean,holders:[u.uid],owners:[u.uid],exclusive:excl});
+      const x=s.data();
+      if(x.exclusive||excl||x.holders.length>=3||x.holders.includes(u.uid))throw new Error('pris');
+      t.update(ref,{name:x.name,exclusive:false,holders:x.holders.concat(u.uid),owners:x.owners.concat(u.uid)});
+    });
+    toast(excl?'Nom exclusif reserve':'Nom reserve');
+  }catch(e){toast('Nom indisponible')}
+  await B.pullAllPatents();renderPatentBoxes();
+};
+
+let watching=null;
+function watch(uid,p){
+  if(watching===uid)return;
+  if(unsub)unsub();
+  watching=uid;
+  unsub=db.collection('users').doc(uid).onSnapshot(s=>{
+    if(!s.exists)return;
+    const d=s.data();mergeAcc(p,d);
+    if(state.user!==p)return;
+    const f=flagsOf(d),old=[state.plan,state.paid,state.active,state.proofSent].join();
+    Object.assign(state,f);
+    if([f.plan,f.paid,f.active,f.proofSent].join()!==old){toast('Ton acces a ete mis a jour');route()}
+  },()=>{watching=null});
+}
+function afterLogin(user,p){
+  if(!inflight[user.uid])inflight[user.uid]=(async()=>{
+    const ref=db.collection('users').doc(user.uid);
+    let s=await ref.get();
+    if(!s.exists){await ref.set({phone:p,paid:false,plan:null,active:true,proofSent:false});s=await ref.get()}
+    const d=s.data();mergeAcc(p,d);
+    lastProof=d.proofSent&&d.requestedPlan?d.requestedPlan:'';
+    const prog=await B.getProgressDoc(p);
+    if(prog)LS.set('chapchap:data:'+p,Object.assign({},DB.data(p)||{},prog));
+    else{const loc=DB.data(p);if(loc){pend={uid:user.uid,d:loc};await pushNow()}}
+    await B.pullAllPatents();
+    const f=flagsOf(d);
+    if(f.paid&&f.active&&(f.plan==='premium'||f.plan==='sur_mesure')){
+      const v=await B.getPremiumVideoDoc();if(v&&(v.url||v.title))LS.set('chapchap:premiumVideo',v);
+    }
+  })().catch(e=>{delete inflight[user.uid];throw e});
+  return inflight[user.uid].then(()=>watch(user.uid,p));
+}
+Auth.register=async(p,c)=>{
+  if(p===ADMIN_PHONE)return{ok:false,msg:'Ce numero est reserve a l administration.'};
+  let user;
+  try{user=(await fbAuth.createUserWithEmailAndPassword(mail(p),pass(c))).user}
+  catch(e){return{ok:false,msg:e.code==='auth/email-already-in-use'?'Numero deja inscrit. Va dans Connexion.':'Inscription impossible ('+(e.code||'erreur')+').'}}
+  try{await afterLogin(user,p)}catch(e){return{ok:false,msg:'Compte cree mais donnees inaccessibles ('+(e.code||'erreur')+'). Reconnecte-toi.'}}
+  return{ok:true};
+};
+Auth.login=async(p,c)=>{
+  if(p===ADMIN_PHONE)return{ok:false,msg:'Numero reserve a l administration.'};
+  let user=null,err=null;
+  try{user=(await fbAuth.signInWithEmailAndPassword(mail(p),pass(c))).user}catch(e){err=e}
+  if(!user){
+    const code=err&&err.code;
+    if(code==='auth/too-many-requests')return{ok:false,msg:'Trop d essais. Reessaie plus tard.'};
+    if(code==='auth/network-request-failed')return{ok:false,msg:'Reseau indisponible.'};
+    const a=DB.accounts()[p];
+    if(a&&a.salt&&a.hash&&a.salt!=='admin'&&a.hash!=='admin-assigned'&&await Auth.hash(p,c,a.salt)===a.hash){
+      try{user=(await fbAuth.createUserWithEmailAndPassword(mail(p),pass(c))).user}catch(e){}
+    }
+    if(!user)return{ok:false,msg:'Numero ou code incorrect.'};
+  }
+  try{await afterLogin(user,p)}catch(e){return{ok:false,msg:'Donnees inaccessibles ('+(e.code||'erreur')+').'}}
+  return{ok:true};
+};
+window.loadUser=async function(phone){
+  const u=fbAuth.currentUser;
+  if(u&&phoneOf(u)===phone)await afterLogin(u,phone);
+  const d=DB.data(phone)||{},acc=DB.accounts()[phone]||{};
+  state=Object.assign(fresh(),d);state.user=phone;
+  Object.assign(state,flagsOf(acc));
+  if(!state.promptSeed)state.promptSeed=Math.floor(1000+Math.random()*9000);
+  if(!state.activeSubPrompt)state.activeSubPrompt=Object.assign({},DEFAULT_SUB);
+};
+fbAuth.onAuthStateChanged(async u=>{
+  if(u&&phoneOf(u)===ADMIN_PHONE)return;
+  if(!u){
+    if(unsub){unsub();unsub=null}watching=null;inflight={};
+    if(state.user&&!isAdminNow()){DB.setSession(null);state=fresh();pendingPlan=null;showPlans=false;route()}
+    return;
+  }
+  const p=phoneOf(u);
+  try{await afterLogin(u,p)}catch(e){return}
+  if(state.user===p){await loadUser(p);route()}
+});
+async function userSignOut(){await pushNow();try{await fbAuth.signOut()}catch(e){}}
+['#btnLogout','#pendingLogoutBtn'].forEach(sel=>{const el=$(sel),old=el&&el.onclick;if(el&&old)el.onclick=()=>{old();userSignOut()}});
+
+window.flushSave=function(){
+  clearTimeout(sT);
+  if(!state.user)return;
+  DB.saveData(state.user,{plan:state.plan,paid:state.paid,active:state.active,proofSent:state.proofSent,requestedPlan:state.requestedPlan,promptSeed:state.promptSeed,proposalTick:state.proposalTick,activeSubPrompt:state.activeSubPrompt,idea:state.idea,checks:state.checks,openStep:state.openStep,updatedAt:Date.now()});
+  const acc=DB.accounts();
+  if(acc[state.user]){Object.assign(acc[state.user],{plan:state.plan,paid:state.paid,active:state.active,proofSent:state.proofSent,requestedPlan:state.requestedPlan});DB.setAccounts(acc)}
+  const k=state.proofSent&&state.requestedPlan?state.requestedPlan:'';
+  if(k&&k!==lastProof){lastProof=k;B.setUserDoc(state.user,{proofSent:true,requestedPlan:k})}
+};
+window.addEventListener('pagehide',()=>{pushNow()});
+
+B.setPremiumVideoDoc=async function(v){
+  if(!isAdminNow())return false;
+  try{await db.collection('config').doc('premiumVideo').set({title:v.title||'',url:v.url||'',updatedAt:Date.now()});return true}catch(e){return false}
+};
+B.getPremiumVideoDoc=async function(){
+  try{if(!fbAuth.currentUser)return null;const s=await db.collection('config').doc('premiumVideo').get();return s.exists?s.data():null}catch(e){return null}
+};
+function cloudUpload(file,onP){
+  return new Promise((res,rej)=>{
+    const fd=new FormData();fd.append('file',file);fd.append('upload_preset',UPLOAD_PRESET);
+    const x=new XMLHttpRequest();
+    x.open('POST','https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/video/upload');
+    x.upload.onprogress=e=>{if(e.lengthComputable)onP(Math.round(e.loaded/e.total*100))};
+    x.onload=()=>{try{const j=JSON.parse(x.responseText);
+      if(x.status<300&&j.secure_url)res(j.secure_url);else rej(new Error((j.error&&j.error.message)||'Echec envoi'))}catch(e){rej(e)}};
+    x.onerror=()=>rej(new Error('Reseau indisponible'));
+    x.send(fd);
+  });
+}
+const oldIn=$('#adminVideoFile'),newIn=oldIn.cloneNode(true);oldIn.replaceWith(newIn);
+newIn.addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(f.size>100*1024*1024){toast('Fichier trop lourd (max 100 Mo)');e.target.value='';return}
+  videoFile=f;toast('Video choisie, clique sur Enregistrer');
+});
+const sv=$('#savePremiumVideoBtn');
+sv.onclick=async()=>{
+  const title=$('#adminVideoTitle').value.trim();let url=$('#adminVideoUrl').value.trim();sv.disabled=true;
+  try{
+    if(videoFile){toast('Envoi 0%...');url=await cloudUpload(videoFile,p=>toast('Envoi '+p+'%...'));videoFile=null;newIn.value=''}
+    if(/res\.cloudinary\.com/.test(url))url=url.replace(/\.[a-z0-9]+$/i,'.mp4');
+    const v={title:title,url:url,dataUrl:''};
+    LS.set('chapchap:premiumVideo',v);
+    const ok=await B.setPremiumVideoDoc(v);
+    renderAdminVideoPreview();
+    toast(ok?'Video Premium enregistree pour tous':'Enregistree ici seulement (Firestore refuse)');
+  }catch(e){toast('Erreur : '+(e.message||'envoi impossible'))}
+  sv.disabled=false;
+};
+$('#clearPremiumVideoBtn').onclick=async()=>{
+  videoFile=null;const v={title:'',url:'',dataUrl:''};LS.set('chapchap:premiumVideo',v);
+  await B.setPremiumVideoDoc(v);renderAdminVideoPreview();toast('Video Premium supprimee');
+};
+window.refreshAdminCloudData=async function(){
+  await B.getAllUsersDocs();await B.pullAllPatents();
+  const v=await B.getPremiumVideoDoc();if(v&&(v.title||v.url))LS.set('chapchap:premiumVideo',v);
+  renderAdminStats();renderAdminUsersList();
+  if(!$('#adminVideoTitle').value&&!$('#adminVideoUrl').value)renderAdminVideoPreview();
+};
+async function loadPremiumVideo(){
+  const pl=curPlan();if(!pl||pl.id!=='premium'||state.active===false||Date.now()-lastFetch<60000)return;
+  lastFetch=Date.now();const v=await B.getPremiumVideoDoc();if(!v)return;
+  LS.set('chapchap:premiumVideo',{title:v.title||'',url:v.url||'',dataUrl:''});
+  $('#premiumVideoCaption').textContent=v.title||"Vidéo explicative réservée aux membres de l'offre Premium.";
+  $('#premiumVideoPlayer').innerHTML=renderVideoPlayerHtml(DB.premiumVideo());
+}
+const _ra=window.renderApp;
+window.renderApp=function(){_ra.apply(this,arguments);loadPremiumVideo()};
+})();
+</script>
+</body>
+</html>
